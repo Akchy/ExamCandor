@@ -92,6 +92,17 @@ is in `../data/`: `db/` (PostgreSQL 17) and `files/` (what the website keeps). T
 (make the folders before the first start: `mkdir -p ../data/db ../data/files ../recordings`). This is not the same layout
 as without Docker, so do not use `autostart.sh` on the same data.
 
+**Only in an emergency: delete a "Former ..." account completely.** The People page keeps such a row on purpose, because work can point to it.
+Use this only for an account made by mistake that was never used. First remove it on the People page with "They asked for their data to be
+deleted", then use its exact name from there:
+
+```bash
+docker compose exec db psql -U examcandor -c "DELETE FROM users u WHERE erased AND full_name = 'Former admin 1' AND NOT EXISTS (SELECT 1 FROM exam_reviewers WHERE user_id = u.id) AND NOT EXISTS (SELECT 1 FROM students WHERE reviewer_id = u.id)"
+```
+
+`DELETE 1` means that it is gone, and `DELETE 0` that nothing was deleted: the name is wrong, or the account has students or exams to review. An error
+about a "foreign key" means that work points to it: leave it then. It cannot be undone. The admin's log keeps its entries, without the name.
+
 ## Emails
 
 The website sends one-time codes through your institute's mail server. The settings go in a file outside the project, and `website/.env` is
