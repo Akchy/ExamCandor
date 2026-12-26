@@ -123,7 +123,7 @@ The link in the email is the first address in `ORIGINS`. While that is `localhos
 
 Visitors who are not logged in see it at `/`: `templates/front.html` with `static/front.css` and `static/front.js`. Everything on it is made up,
 except the measured time (`docs/results.md`). "Ask for a demo" opens an email to the address in `DEMO_EMAIL`, in the same `.env` as above.
-Without that setting the page shows "Log in" instead.
+Without that setting the page shows "Log in" instead. With Docker, `compose.override.yaml` can also hold it: Docker reads that file by itself, and it is not in Git.
 
 ```
 DEMO_EMAIL=demo@example.edu

@@ -60,8 +60,8 @@ user's rules and decisions here.
 - **The Results tab plays the recording** (the user, 26 December): students, recording and what
   was found side by side, with the decision below. The user chose this from three layouts, and that the recording is made bigger by dragging (no "Bigger" button).
 - **The public first page is built in `website/`** (the user, 26 December): the owl in the "Midnight" colours, chosen from several mockups, with little text.
-  "Ask for a demo" needs an address in `DEMO_EMAIL`, which the user has not given yet. The user has not yet said that the measured 15.3 hours may be
-  shown in public: ask before the website can be reached from other computers.
+  The user agreed that the measured 15.3 hours are shown in public. The address for "Ask for a demo" is one for now, and is set in
+  `website/compose.override.yaml` (on this computer only, not in Git).
 - **Git:** `main` follows `git@github.com:Akchy/ExamCandor.git`, which the user made on 26 December. The history starts there. **Claude keeps
   it up to date (the user, 25 December):** commit each finished, tested piece of work with a short message. Do not push it. Stage files by
   name and check them first: student data (`data/`, `recordings/`, `checker/data/`), videos and zips are ignored and must stay so.

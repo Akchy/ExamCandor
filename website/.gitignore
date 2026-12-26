@@ -3,3 +3,5 @@
 __pycache__/
 .pytest_cache/
 .env
+# Settings of one computer
+compose.override.yaml
