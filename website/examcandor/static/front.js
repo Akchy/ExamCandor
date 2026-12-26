@@ -32,7 +32,7 @@ function shader(cv, frag) {
   const g = cv.getContext("webgl", { alpha: true, antialias: false }); if (!g) { cv.insertAdjacentHTML("afterend", '<img src="/static/logo.svg" alt="" class="flat">'); cv.style.display = "none"; return () => {}; }
   const p = g.createProgram(); for (const [k, s] of [[g.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"], [g.FRAGMENT_SHADER, "precision highp float;uniform vec2 r;uniform float t;" + frag]]) { const o = g.createShader(k); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(o)); g.attachShader(p, o); }
   g.linkProgram(p); g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(p, 0, "a"); g.vertexAttribPointer(g.getAttribLocation(p, "a"), 2, g.FLOAT, false, 0, 0);
-  const at = {}; let scale = Math.min(devicePixelRatio, 1.5), slow = 16, last = 0;
+  const at = {}; let scale = Math.min(devicePixelRatio, innerWidth > 860 ? 1.5 : 2), slow = 16, last = 0;
   return values => {
     const now = performance.now(); if (last && now - last < 400) slow = slow * .92 + (now - last) * .08; last = now; if (slow > 26 && scale > .45) { scale *= .8; slow = 16; }
     const w = Math.round(cv.clientWidth * scale), h = Math.round(cv.clientHeight * scale); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; g.viewport(0, 0, w, h); }
@@ -117,26 +117,39 @@ void main(){
   c*=c; vec3 k=c*(.42*ao*(vec3(.72)+bg*.6)+1.55*df*sh)+env(reflect(rd,N))*(gl*.35*ao+fr*.55*gl)+(bg*.8+.22)*fr*.4;
   k=k/(1.+k*.22); gl_FragColor=vec4(pow(k,vec3(.4545)),1.)*al;
 }`);
-/* Where the owl is in each part of the page: x, y, size, turned, and the colour behind it */
+/* On a computer: where the owl is in each part of the page: x, y, size, turned, and the colour behind it */
 const parts = $$(".part"), dark = [12, 18, 38], deep = [24, 36, 79], night = [7, 10, 21];
-const wideSpots = [[0, -.27, .66, 0, dark], [-1.12, -.50, .46, .1, deep], [.92, -.02, .56, -.12, dark], [-.92, -.02, .56, .12, deep], [1.08, -.12, .60, -.12, dark], [1.08, -3.2, .60, 0, night]],
-  narrowSpots = [[0, -.16, .32, 0, dark], [0, -.60, .20, 0, deep], [0, .42, .28, 0, dark], [0, .42, .28, 0, deep], [0, .42, .28, 0, dark], [0, 2.4, .28, 0, night]];
+const spots = [[0, -.27, .66, 0, dark], [-1.12, -.50, .46, .1, deep], [.92, -.02, .56, -.12, dark], [-.92, -.02, .56, .12, deep], [1.08, -.12, .60, -.12, dark], [1.08, -3.2, .60, 0, night]];
 /* Each line of the title is as wide as fits, and grows towards the mouse */
 const lines = $$("h1 span"), fits = [100, 100];
 function fit() { lines.forEach((l, j) => { l.style.display = "inline-block"; const room = l.parentNode.clientWidth; let a = 50, b = 150; for (let n = 0; n < 9; n++) { const c = (a + b) / 2; l.style.setProperty("--s", c + "%"); if (l.offsetWidth > room) b = c; else a = c; } fits[j] = a; l.style.display = ""; }); }
 document.fonts.ready.then(() => { fit(); addEventListener("resize", fit); });
+/* On a phone the owl stays with the page: large under the first text, then looking over the edge of a picture.
+   Its canvas is only as big as that place, so it scrolls with the page and the picture's edge cuts it off */
+const owl = $("#owl"), places = [{ el: $(".first .low"), size: .64, x: .5, turn: 0 }, { el: $(".wipe"), size: .46, x: .66, turn: -.1, over: true }, { el: $("#scene"), size: .46, x: .34, turn: .1, over: true }];
+let place = 0, up = 0;
+function perch(t, dt) {
+  const mid = p => { const r = p.el.getBoundingClientRect(); return Math.abs((p.over ? r.top : r.bottom + innerWidth * .6) - innerHeight / 2); }, best = places.reduce((b, p, i) => mid(p) < mid(places[b]) ? i : b, 0);
+  let r = owl.getBoundingClientRect(); const away = r.bottom < 0 || r.top > innerHeight;
+  if (best !== place && (away || still || (places[place].over && up < .02))) { place = best; up = 0; }
+  const p = places[place], z = innerWidth * p.size, box = p.el.getBoundingClientRect(), h = z * (p.over ? .98 : 2.25), top = p.over ? box.top - h : box.bottom + 14;
+  owl.style.cssText = `position:absolute;inset:auto;left:0;top:${Math.round(top + scrollY)}px;height:${Math.round(h)}px`;
+  r = owl.getBoundingClientRect(); const show = best === place && r.top < innerHeight * .8 && r.bottom > 60; up = still ? 1 : up + ((show || !p.over ? 1 : 0) - up) * (1 - Math.exp(-dt * 7));
+  const cx = innerWidth * p.x, cy = z * (.76 + (p.over ? 1 - up : 0)) + (still ? 0 : Math.sin(t * 1.1) * 3);
+  Object.assign(at, { x: (2 * cx - innerWidth) / h, y: 1 - 2 * cy / h, s: 2 * z / h, t: p.turn }); return { seen: r.bottom > 0 && r.top < innerHeight, cx, cy: r.top + cy - z * .18 };
+}
 const at = { x: 0, y: -2, s: .5, t: 0 }; let shut = 0, sq = 0, gx = 0, gy = 0;
 each(document.body, (t, dt) => {
-  const big = innerWidth > 860, spots = big ? wideSpots : narrowSpots;
+  const big = innerWidth > 860;
   /* which part is in the middle of the screen, and how far on the way to the next */
   let i = 0, k = 0; const mids = parts.map(p => { const r = p.getBoundingClientRect(); return [r.top, r.bottom]; }); for (let j = 0; j < mids.length; j++) if (mids[j][0] < innerHeight * .75) i = j;
   k = ease((innerHeight * .75 - mids[i][0]) / (innerHeight * .6)); const from = spots[Math.max(0, i - 1)], to = spots[i]; if (!i) k = 1;
-  const go = still ? 1 : 1 - Math.exp(-dt * 5), wide = innerWidth / innerHeight, X = v => big ? v * Math.min(1, wide / 1.75) : v;
-  at.x += (mix(X(from[0]), X(to[0]), k) - at.x) * go; at.y += (mix(from[1], to[1], k) + (still ? 0 : Math.sin(t * 1.1) * .012) - at.y) * go; at.s += (mix(from[2], to[2], k) - at.s) * go; at.t += (mix(from[3], to[3], k) - at.t) * go;
+  const go = still ? 1 : 1 - Math.exp(-dt * 5), wide = innerWidth / innerHeight, X = v => v * Math.min(1, wide / 1.75);
+  let spot = null; if (big) { if (owl.style.cssText) owl.style.cssText = ""; at.x += (mix(X(from[0]), X(to[0]), k) - at.x) * go; at.y += (mix(from[1], to[1], k) + (still ? 0 : Math.sin(t * 1.1) * .012) - at.y) * go; at.s += (mix(from[2], to[2], k) - at.s) * go; at.t += (mix(from[3], to[3], k) - at.t) * go; } else spot = perch(t, dt);
   const rgb = from[4].map((c, j) => Math.round(mix(c, to[4][j], k))).join(","); document.body.style.backgroundColor = `rgb(${rgb})`;
-  const hx = (at.x * innerHeight / 2 + innerWidth / 2), hy = innerHeight * (.5 - (at.y + .35 * at.s) / 2); gx += (clamp((M.x - hx) / innerWidth * 1.7, -1, 1) - gx) * go * 1.3; gy += (clamp((hy - M.y) / innerHeight * 1.5, -.9, .8) - gy) * go * 1.3;
+  const hx = spot ? spot.cx : at.x * innerHeight / 2 + innerWidth / 2, hy = spot ? spot.cy : innerHeight * (.5 - (at.y + .35 * at.s) / 2); gx += (clamp((M.x - hx) / innerWidth * 1.7, -1, 1) - gx) * go * 1.3; gy += (clamp((hy - M.y) / innerHeight * 1.5, -.9, .8) - gy) * go * 1.3;
   const blink = M.press > .35 || (!still && t % 5.3 < .13) ? 1 : 0; shut += (blink - shut) * Math.min(1, dt * 28); sq += (M.press - sq) * .3;
-  paint({ t, m: [gx, gy], o: [at.x, at.y], s: at.s, b: shut < .01 ? 0 : shut, q: sq, y0: at.t, bg: rgb.split(",").map(c => (c / 255) ** 1.6) });
+  if (!spot || spot.seen) paint({ t, m: [gx, gy], o: [at.x, at.y], s: at.s, b: shut < .01 ? 0 : shut, q: sq, y0: at.t, bg: rgb.split(",").map(c => (c / 255) ** 1.6) });
   lines.forEach((l, j) => { const near = 1 - Math.min(1, Math.abs(M.y - (l.getBoundingClientRect().top + l.offsetHeight / 2)) / (innerHeight * .45)); l.style.setProperty("--s", (still ? fits[j] : mix(Math.max(50, fits[j] * .74), fits[j], ease(near))).toFixed(1) + "%"); });
 });
 const TAU = Math.PI * 2, scenes = [[0, "quiz"], [420, "notes"], [900, "shell"], [1500, "bot"], [1760, "quiz"], [2350, "shell"], [3250, "mail"], [3500, "quiz"], [4150, "notes"], [4750, "shell"], [5290, "over"], [5560, "quiz"], [6400, "shell"]];
@@ -164,7 +177,7 @@ each(dial, (t, dt) => {
   c.fillStyle = "#fff"; c.beginPath(); c.arc(Math.sin(at) * 384, -Math.cos(at) * 384, 13, 0, TAU); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 384, -TAU / 4, at - TAU / 4); c.stroke();
 });
 /* The four steps: point at one, or wait and they go by themselves */
-const words = ["Copy in the recordings and say what is allowed.", "The AI goes through every student and marks moments.", "People answer every flag, because the AI can be wrong.", "The last word is always the professor’s."], tabs = $$("#steps button"), panes = $$("#scene > div"), hot = [17, 40, 57];
+const words = ["Copy in the recordings and say what is allowed. Every exam has its own rules.", "The AI goes through every student’s videos and marks the moments that may break your rules.", "People watch each marked moment and answer it, because the AI can be wrong.", "The professor sees what was confirmed, plays the recording and has the last word."], tabs = $$("#steps button"), panes = $$("#scene > div"), hot = [17, 40, 57];
 $("#wall").innerHTML = "<i></i>".repeat(72) + '<span id="beam"></span>'; $("#shot").innerHTML = draw("bot"); const cells = $$("#wall i"); hot.forEach(i => cells[i].classList.add("hot"));
 let step = 0, rest = 0, beam = 0;
 function show(i) { step = i; rest = 0; beam = 0; tabs.forEach((b, j) => { b.setAttribute("aria-selected", i === j); b.tabIndex = i === j ? 0 : -1; }); panes.forEach((d, j) => d.classList.toggle("on", i === j)); $("#track").style.transform = `translateX(${i * 100}%)`; $("#tell").textContent = words[i]; }

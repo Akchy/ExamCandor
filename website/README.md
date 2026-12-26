@@ -129,6 +129,9 @@ Without that setting the page shows "Log in" instead. With Docker, `compose.over
 DEMO_EMAIL=demo@example.edu
 ```
 
+On a phone (up to 860 pixels wide) `perch()` in `front.js` places the owl, and `front.css` keeps the room for it above the two pictures.
+The longer texts (`class="more"`) show only on wider screens.
+
 ## Commands
 
 **Start everything by itself.** The first time, stop a website that runs in a terminal with Ctrl+C.

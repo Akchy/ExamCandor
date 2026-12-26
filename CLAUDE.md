@@ -60,6 +60,7 @@ user's rules and decisions here.
 - **The Results tab plays the recording** (the user, 26 December): students, recording and what
   was found side by side, with the decision below. The user chose this from three layouts, and that the recording is made bigger by dragging (no "Bigger" button).
 - **The public first page is built in `website/`** (the user, 26 December): the owl in the "Midnight" colours, chosen from several mockups, with little text.
+  The same day the user had it changed: on a phone the owl is large, then looks over the edge of the pictures; on a computer there is a bit more text.
   The user agreed that the measured 15.3 hours are shown in public. The address for "Ask for a demo" is one for now, and is set in
   `website/compose.override.yaml` (on this computer only, not in Git).
 - **Git:** `main` follows `git@github.com:Akchy/ExamCandor.git`, which the user made on 26 December. The history starts there. **Claude keeps

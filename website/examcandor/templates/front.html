@@ -13,11 +13,11 @@
 <body>
 <canvas id="owl" aria-hidden="true"></canvas>
 <header class="nav"><b><img src="/static/logo.svg" width="32" height="32" alt="">ExamCandor</b><a class="plain" href="/login">Log in</a>{{ ask() }}</header>
-<section class="part first"><h1><span>Nobody can</span><span>watch 400 hours.</span></h1><div class="low"><div><p class="lead"><b>This owl can.</b> It marks the moments in exam recordings that may break your rules.</p><div class="row">{{ ask(True) }}</div></div></div></section>
-<section class="part blue turn"><div><h2>Turn the exam.</h2><p class="lead">Two hours, three moments to look at.</p></div>
+<section class="part first"><h1><span>Nobody can</span><span>watch 400 hours.</span></h1><div class="low"><div><p class="lead"><b>This owl can.</b> It marks the moments in exam recordings that may break your rules.</p><p class="more">You add the videos and say what is allowed. Your reviewers look at the moments it marks, not at every hour.</p><div class="row">{{ ask(True) }}</div></div></div></section>
+<section class="part blue turn"><div><h2>Turn the exam.</h2><p class="lead">Two hours, three moments to look at.</p><p class="more">The ring is one student’s exam. Each orange mark is a moment that may break the rules. Go round the ring to see the screen at that time, and answer it yourself.</p></div>
   <div id="dial"><canvas aria-hidden="true"></canvas><div class="face"><div class="pic" id="pic" aria-hidden="true"></div><div class="read"><b id="time"></b><span id="say" role="status"></span></div><div class="ask" id="ask"></div></div><input type="range" id="turn" min="0" max="7199" step="30" value="0" aria-label="Turn through the exam"></div></section>
-<section class="part"><div><h2>It knows a tab from a chat.</h2><div class="wipe"></div><div class="cap"><b>Background tab: fine</b><b>Open chat: flagged</b></div></div></section>
-<section class="part blue right how" id="how"><div><h2>It points. You decide.</h2>
+<section class="part"><div><h2>It knows a tab from a chat.</h2><p class="more">A chat waiting in a background tab is not cheating. A chat open on the screen may be. The owl is told to look for an app in use, not just its name on the screen. Drag the line to compare.</p><div class="wipe"></div><div class="cap"><b>Background tab: fine</b><b>Open chat: flagged</b></div></div></section>
+<section class="part blue right how" id="how"><div><h2>It points. You decide.</h2><p class="more">The owl never says that a student cheated. It shows where to look, and people do the rest in four steps.</p>
 <div id="scene" aria-hidden="true">
 <div><p class="line"><b>Student 1</b><span>24 videos</span></p><p class="line"><b>Student 2</b><span>24 videos</span></p><p class="line"><b>AI tools</b><span class="tag hot">Violation</span></p><p class="line"><b>Email</b><span class="tag">Allowed</span></p></div>
 <div class="wall" id="wall"></div>

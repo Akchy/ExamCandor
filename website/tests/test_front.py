@@ -31,6 +31,16 @@ def test_it_keeps_the_rules_against_foreign_code(visitor):
     assert "http://" not in res.text + script and "https://" not in res.text + script and "data:" not in script
 
 
+def test_a_phone_gets_the_short_texts_and_a_place_for_the_owl(visitor):
+    """On a phone front.js puts the owl over the edge of these two pictures, and the styles keep room for it there."""
+    page = visitor().get("/").text
+    script, style = [(HERE / "static" / f"front.{x}").read_text() for x in ("js", "css")]
+    phone = style[style.index("@media (max-width:860px)"):]
+    assert page.count('class="more"') == 4 and ".more { display:none; }" in phone
+    assert 'class="wipe"' in page and 'id="scene"' in page and ".wipe, #scene { margin-top:" in phone
+    assert '$(".wipe")' in script and '$("#scene")' in script and "innerWidth > 860" in script
+
+
 def test_it_shows_nothing_of_the_exams(setup, visitor):  # noqa: F811
     before = visitor().get("/").text
     assert "Networks 1" not in before and "Ann One" not in before
