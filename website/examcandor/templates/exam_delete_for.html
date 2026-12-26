@@ -1,0 +1,8 @@
+{% set its = exam.professors or [] %}<dialog open aria-labelledby="boxtitle"><form method="post" action="/current/{{ exam.id }}/delete" class="inside" data-typed="{{ exam.name }}">
+  <header><div><h2 class="large" id="boxtitle">Delete “{{ exam.name }}”?</h2><p class="soft">For when a professor asks you to</p></div><a class="plain" href="/exams" data-close aria-label="Close">{{ icon("close") }}</a></header>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if its %}<p class="warnline"><b>{% for p in its %}{{ p.shown }}{{ "" if loop.last else " and " if loop.revindex == 2 else ", " }}{% endfor %} will lose this exam, and so will its reviewers.</b></p>{% endif %}
+  <p>Checking stops, and shared links stop working. The video recordings are not touched. You have 5 seconds to undo it. After that it is under Deleted, where you can give it back or remove it for good.</p>
+  <label><span>Type <b>{{ exam.name }}</b> to confirm</span><input name="name" autocomplete="off" required autofocus></label>
+  <div class="row"><button class="bad">Delete the exam</button><a class="button" href="/exams" data-close>Cancel</a></div>
+</form></dialog>

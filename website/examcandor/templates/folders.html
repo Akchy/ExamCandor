@@ -1,0 +1,11 @@
+{# The folders on the server that this professor may use for this exam #}
+<section class="card flush folders" id="folders" aria-label="Folders on the server"><header><div><h3>Folders on the server</h3><small id="looked" role="status">Exams that the admin copied here for you</small></div>
+  <a class="button" href="{{ "/exams/%s/setup" | format(exam.id) if exam.id else "/exams/new" }}" data-refresh>{{ icon("turn") }}Refresh</a></header>
+{% for f in folders %}<div class="folder">{{ icon("folder", 24) }}<div><b>{{ f.name }}</b><small>{{ n(f.students | length, "student") }}{{ " so far" if f.copying }}, {{ n(f.videos, "video") }}, {{ f.bytes | size }}</small>
+  {% if f.copying %}<p class="warnline">Still being copied. Refresh in a few minutes.</p>
+  {% else %}{% if f.locked or f.odd %}<p class="error">{{ "The website may not read everything in this folder." if f.locked else "Some names in this folder cannot be read." }} Ask the admin to look at it.</p>{% endif %}
+  {% if not f.videos %}<p class="error">No videos were found inside student folders.</p>
+  {% elif f.empty %}<p class="warnline">{{ n(f.empty | length, "student") }} {{ "has" if f.empty | length == 1 else "have" }} no videos: {{ f.empty[:10] | join(", ") }}{{ " and others" if f.empty | length > 10 }}</p>{% endif %}
+  {% if f.loose %}<p class="warnline">{{ n(f.loose, "video") }} {{ "is" if f.loose == 1 else "are" }} not inside a student's folder and will be left out.</p>{% endif %}{% endif %}</div>
+  <button class="main" form="first" formaction="{{ "/exams/%s/recordings" | format(exam.id) if exam.id else "/exams" }}" formnovalidate name="folder" value="{{ f.name }}" aria-label="Use the folder {{ f.name }}" {{ "disabled" if not f.ok }}>Use this folder</button></div>
+{% else %}<div class="folder"><div><b>No folder is here yet</b><p class="soft">Ask the admin to copy the exam to the server and to choose you as its professor. Then press Refresh.</p></div></div>{% endfor %}</section>

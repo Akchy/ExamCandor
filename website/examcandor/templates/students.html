@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "parts.html" import bar, n, who, initials, exam_head, reviewer_options, seen, serious %}{% from "icons.html" import icon %}
+{% block title %}Students of {{ exam.name }}{% endblock %}
+{% block content %}
+{% call exam_head(exam, here, students, undecided, violations, shared) %}{% if flags %}<a class="button" href="/exams/{{ exam.id }}/flags.csv" download>{{ icon("down") }}Download CSV</a>{% endif %}{% endcall %}
+<div class="filters"><input type="search" id="find" placeholder="Name or number" aria-label="Search students" autocomplete="off">
+  <select id="show" aria-label="Show"><option value="">All students</option><option value="left">To review</option><option value="unsure">Not sure</option><option value="confirmed">Confirmed flags</option><option value="none">No flags</option></select>
+  <select id="who" aria-label="Reviewer"><option value="">All reviewers</option>{% for r in reviewers %}<option value="{{ r.id }}">{{ r.shown }}</option>{% endfor %}<option value="you">You</option></select></div>
+<form method="post" action="/exams/{{ exam.id }}/students" id="give" class="stack">
+<div class="bulk" id="bulk"><b id="ticked"></b><select name="reviewer" aria-label="Reviewer">{{ reviewer_options(reviewers, false) }}</select><button>Give to this reviewer</button><button type="button" class="linkish" id="untick">Clear</button></div>
+<div class="wide card flush"><table>
+  <thead><tr><th class="tick"><input type="checkbox" id="tickall" aria-label="Choose all that are shown"></th><th>Student</th><th class="grow">Flags</th><th>Confirmed</th><th>Reviewer</th></tr></thead>
+  <tbody id="rows">{% for s in students %}{% set whole = s.checked + s.failed >= s.videos %}{% set decision = results | selectattr("id", "equalto", s.id) | map(attribute="decision") | first %}{% set red = is_reviewed(s) and (s.confirmed or s.marked) and decision != "no_action" %}
+  <tr data-find="{{ s.name | lower }} {{ s.number }}" data-who="{{ s.reviewer_id or "you" }}" data-is="{{ "left " if s.left }}{{ "unsure " if s.unsure }}{{ "confirmed " if s.confirmed or s.marked }}{{ "none" if whole and not s.flags }}">
+    <td class="tick"><input type="checkbox" name="student" value="{{ s.id }}" aria-label="Choose {{ s.name }}"></td>
+    <th scope="row"><a href="/exams/{{ exam.id }}/students/{{ s.id }}" data-box>{{ s.name }}</a><small>No. {{ s.number }}{% if not whole %}, {{ s.checked }} of {{ n(s.videos, "video") }} checked{% endif %}{% if s.failed %}, <span class="error">{{ n(s.failed, "video") }} failed</span>{% endif %}</small></th>
+    <td>{% if s.flags %}<small>{{ s.flags - s.left }} of {{ s.flags }} answered{% if s.unsure %}, {{ s.unsure }} not sure{% endif %}</small>{{ bar(100 * (s.flags - s.left) / s.flags, "red" if red else "green" if is_reviewed(s) else "blue") }}{% else %}<small>{{ "No flags" if whole else "No flags yet" }}</small>{% if red %}{{ bar(100, "red") }}{% endif %}{% endif %}</td>
+    <td><small>{% for f in s.apps.values() if f.answer == "confirmed" %}{{ ", " if not loop.first }}{{ f.name }}{% else %}{{ "Nothing" if s.flags and is_reviewed(s) }}{% endfor %}{% if s.marked %}{{ ", " if s.confirmed }}{{ s.marked }} marked by people{% endif %}</small>{% if decision %}<small>{{ "Decision" if exam.others else "Your decision" }}: {{ {"violation": "Violation", "no_action": "No action"}[decision] }}</small>{% endif %}</td>
+    <td>{% for r in reviewers if r.id == s.reviewer_id %}{{ who(r.shown, r.removed) }}{% else %}You{% endfor %}</td></tr>{% endfor %}
+  <tr id="nobody" hidden><td colspan="5" class="soft">No student matches.</td></tr></tbody></table></div></form>
+<p class="soft">Only you see names. Reviewers see numbers. Red means that a person confirmed or marked something. Whether it is a violation is your decision, in Results.</p>
+{% if box %}{% include box %}{% endif %}
+{% endblock %}
+{% block script %}<script src="/static/exam.js" defer></script>{% endblock %}

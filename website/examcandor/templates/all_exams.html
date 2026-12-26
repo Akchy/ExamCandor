@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "parts.html" import n, who %}{% from "icons.html" import icon %}
+{% block title %}Exams{% endblock %}
+{% macro names(e) %}{% for p in e.professors or [] %}{{ who(p.shown, p.removed) }}{{ ", " if not loop.last }}{% else %}Nobody{% endfor %}{% endmacro %}
+{% block content %}
+{% if did %}<p class="said" role="status" data-once>{{ did }}</p>{% endif %}
+<div><h1>Exams</h1><p class="soft">Which exams there are, and whose. Students, recordings, flags and results are for the exam’s professors only.</p></div>
+<nav class="tabs" aria-label="Exams"><a href="/exams" {% if not gone %}aria-current="page"{% endif %}>Current {{ count.now }}</a><a href="/exams?deleted=1" {% if gone %}aria-current="page"{% endif %}>Deleted {{ count.gone }}</a></nav>
+{% if gone %}<p class="soft">Deleted by a professor or an admin. Nobody can open them any more, but students, flags and decisions are kept until you remove them for good.</p>{% endif %}
+{% if exams %}
+<div class="filters"><input type="search" id="findexam" placeholder="Exam or professor" aria-label="Search exams" autocomplete="off"></div>
+<div class="wide card flush"><table class="allexams">
+  <thead><tr><th class="grow">Exam</th><th>{{ "Deleted" if gone else "Professors" }}</th><th>Holds</th>{% if not gone %}<th>Made</th>{% endif %}<th><span class="hide">Change</span></th></tr></thead>
+  <tbody>{% for e in exams %}
+  <tr data-find="{{ e.name | lower }} {% for p in e.professors or [] %}{{ p.shown | lower }} {% endfor %}"><th scope="row"><b>{{ e.name }}</b>{% if gone %}<small>{{ names(e) }}</small>{% endif %}</th>
+    <td>{% if gone %}{{ e.deleted_at | day }}{% if e.deleted_by %}<small>by {{ who(e.deleted_by, e.deleter_removed) }}{{ " (admin)" if e.by_admin }}</small>{% endif %}{% else %}{{ names(e) }}{% endif %}</td>
+    <td>{% if e.videos %}{{ n(e.students, "student") }}, {{ n(e.videos, "video") }}<small>{{ e.bytes | size }}, {% if e.source %}in the folder “{{ e.source }}”{% elif e.files == "uploading" %}upload not finished{% else %}uploaded{% endif %}</small>{% else %}<span class="soft">No recordings yet</span>{% endif %}</td>
+    <td>{% if gone %}<div class="row"><form method="post" action="/deleted/{{ e.id }}/back"><button aria-label="Give back {{ e.name }}">Give back</button></form><a class="button bad" href="/deleted/{{ e.id }}/remove" data-box aria-label="Remove {{ e.name }} for good">Remove for good…</a></div>{% else %}{{ e.created_at.astimezone().strftime("%-d %B %Y") }}</td><td><a class="button bad" href="/current/{{ e.id }}/delete" data-box aria-label="Delete {{ e.name }}">Delete…</a>{% endif %}</td></tr>{% endfor %}
+  <tr id="noexam" hidden><td colspan="5" class="soft">No exam matches.</td></tr></tbody>
+</table></div>
+{% else %}<section class="card quiet"><p class="soft">{{ "No deleted exams." if gone else "No exams." }}</p></section>{% endif %}
+{% if left %}<section class="card" id="leftover"><div><h2>Videos that are still on the server</h2><p class="soft">Uploaded for exams that were removed for good. The website does not use them any more. To delete them, delete these folders on the server yourself.</p></div>
+  {% for x in left %}<div><b>{{ x.name }}</b> <small>{{ n(x.videos, "video") }}, {{ x.bytes | size }}</small><code class="path">{{ x.path }}</code></div>{% endfor %}</section>{% endif %}
+{% if box %}{% include box %}{% endif %}
+{% endblock %}
+{% block script %}<script src="/static/exam.js" defer></script><script src="/static/all_exams.js" defer></script>{% endblock %}

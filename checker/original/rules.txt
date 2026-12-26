@@ -1,0 +1,42 @@
+These recordings are screen captures of each candidate's computer during a
+practical exam. Candidates shared their screen and recorded it through
+Examena (examena.edutechonline.com), the exam platform used for screen
+sharing, recording and monitoring. Examena, its "examena.edutechonline.com
+is sharing your screen" bar and its Stop sharing / Hide buttons are part of
+the exam and are never a violation: Examena is not a communication app or a
+shared document.
+
+ALLOWED
+
+1. Offline notes, files and PDFs (local or opened in a browser).
+
+2. The internet in general: search engines, documentation, tutorials,
+   forums, CyberChef, GTFOBins and similar tools, the exam website, and
+   virtual machines such as Kali Linux.
+
+NOT ALLOWED
+
+3. Communicating with anyone through an online platform: messaging or chat
+   apps and websites (WhatsApp, Telegram, Discord, Slack, Microsoft Teams,
+   Messenger, WeChat), email, voice or video calls and meetings, and
+   remote-control apps (AnyDesk, TeamViewer).
+
+4. Shared or collaborative online documents and paste sites (Google Docs,
+   Sheets or Slides, Office 365 online documents, Notion, HackMD, Pastebin
+   and similar), since they can be used to exchange answers.
+
+5. AI tools of any kind: chatbots and assistants (ChatGPT, Claude, Gemini,
+   Copilot, Perplexity, DeepSeek, Grok and others), AI features inside other
+   products such as Google's AI Mode and the AI Overviews shown at the top of
+   Google search results, and AI-related apps such as Obsidian.
+
+JUDGING
+
+6. A violation needs evidence that a prohibited app or site is open or in
+   use: its window, tab, URL or content is on screen.
+
+7. An icon, bookmark or button for a prohibited tool that is not open is not
+   a violation. Browsers show buttons such as "Ask Gemini" and "AI Mode" all
+   the time; they count only when the tool is open (its page, panel or
+   answer is on screen) or the candidate is chatting with it, e.g. with
+   Gemini or ChatGPT. Unclear cases should be marked suspicious for a reviewer.

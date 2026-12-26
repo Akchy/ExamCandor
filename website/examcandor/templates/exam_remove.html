@@ -1,0 +1,8 @@
+<dialog open aria-labelledby="boxtitle"><form method="post" action="/deleted/{{ exam.id }}/remove" class="inside" data-typed="{{ exam.name }}">
+  <header><div><h2 class="large" id="boxtitle">Remove “{{ exam.name }}” for good?</h2><p class="soft">Deleted by {{ who(exam.deleted_by or "somebody", exam.deleter_removed) }}{{ " (admin)" if exam.by_admin }}, {{ (exam.deleted_at | day).replace("T", "t").replace("Y", "y") }}</p></div><a class="plain" href="/exams?deleted=1" data-close aria-label="Close">{{ icon("close") }}</a></header>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <p>The students, flags, answers, decisions, notes and small pictures are removed. You have 5 seconds to undo it. <b>After that nobody can bring them back.</b></p>
+  {% if exam.videos %}<p>The video recordings are not touched. They stay {% if exam.source %}in the folder “{{ exam.source }}”{% else %}on the server, where they were uploaded{% endif %} ({{ exam.bytes | size }}).</p>{% endif %}
+  <label><span>Type <b>{{ exam.name }}</b> to confirm</span><input name="name" autocomplete="off" required autofocus></label>
+  <div class="row"><button class="bad">Remove for good</button><a class="button" href="/exams?deleted=1" data-close>Cancel</a></div>
+</form></dialog>

@@ -1,0 +1,6 @@
+{# What students may use: the fields of the form. For a new exam and for the settings. #}
+{% if exam.choices is none %}<p class="card quiet">This exam's rules were written as text, below. Saving these choices replaces that text.</p>{% endif %}
+<div class="boxed">{% for g, x in groups.items() %}{% set now = (exam.choices or {}).get(g, "violation" if g != "word" else "allowed") %}
+<fieldset class="choice" data-kind="{{ x.name }}" data-flags="{{ (seen or {}).get(g, 0) }}"><legend>{{ x.name }}<small>{{ x.examples }}</small></legend><div class="switch">{% for w, word in words.items() %}<label><input type="radio" name="{{ g }}" value="{{ w }}" {{ "checked" if w == now }} required><span>{{ word }}</span></label>{% endfor %}</div></fieldset>{% endfor %}
+<div class="choice"><div>Websites, PDFs and offline notes<small>Everything that is not in a group above</small></div><span class="soft">Always allowed</span></div></div>
+<label>Anything else, in your own words<textarea name="own" rows="3" maxlength="5000" placeholder="Example: the course website and its slides are allowed.">{{ "\n" ~ exam.own_words }}</textarea></label>

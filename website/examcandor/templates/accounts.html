@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "parts.html" import n %}{% from "icons.html" import icon %}{% block title %}People{% endblock %}
+{% macro face(p, big=false) %}<span class="face{{ " bigface" if big }}" aria-hidden="true">{% if p.erased %}–{% else %}{% set w = (p.full_name or p.username).split() %}{{ (w[0][0] ~ w[-1][0] if w | length > 1 else w[0][:2]) | upper }}{% endif %}</span>{% endmacro %}
+{% macro state(p) %}{% set tone, word = ("grey", "Disabled") if not p.active else ("green", "Active") if not p.must_change else ("amber", "Code expired") if p.too_old else ("blue", "New code") if p.last_login else ("blue", "Invited") %}<span class="pill {{ tone }}">{{ word }}</span>{% endmacro %}
+{% macro code_left(p) %}{% if p.too_old %}The code was not used in time{% elif p.code_expires %}Code valid until {{ p.code_expires | date }}{% else %}Has a first password{% endif %}{% endmacro %}
+{% macro close() %}<a class="plain" href="/accounts" data-close aria-label="Close">{{ icon("close") }}</a>{% endmacro %}
+{% block content %}
+<div id="usernames" data-names="{{ usernames | join(" ") }}" hidden></div>
+<div class="head"><div><h1>People</h1><p class="soft">Who can use this website.</p></div><a class="button main" href="/accounts/new" data-box>Add a person</a></div>
+{% if code %}<div class="card saved" role="status"><p>One-time code for <strong>{{ code_for }}</strong>: <code>{{ code }}</code></p>
+<p>{{ code_why }} It is shown only now and works for 3 days. Give it to them in person. They use it at <b>{{ site }}/welcome</b>.</p></div>{% endif %}
+{% if did %}<p class="said" role="status">{{ did }}</p>{% endif %}
+<nav class="tabs" aria-label="People"><a href="/accounts" {% if not former %}aria-current="page"{% endif %}>Current {{ count.current }}</a><a href="/accounts?former=1" {% if former %}aria-current="page"{% endif %}>Former {{ count.former }}</a></nav>
+{% if former %}<p class="soft">People who left or asked for their data to be deleted. They cannot log in. Their past answers stay in the exams.</p>{% endif %}
+{% if people %}
+<div class="filters"><input type="search" id="find" placeholder="Name, email or username" aria-label="Search people" autocomplete="off"><select id="role" aria-label="Role"><option value="">All roles</option><option value="professor">Professors</option><option value="reviewer">Reviewers</option><option value="admin">Admins</option></select></div>
+<div class="wide card flush"><table>
+  <thead><tr><th class="grow">Name</th><th>Role</th><th>{{ "Removed" if former else "Status" }}</th><th>{% if former %}<span class="hide">Change</span>{% else %}Last login{% endif %}</th></tr></thead>
+  <tbody id="people">{% for p in people %}
+  <tr data-role="{{ p.role }}" data-find="{{ [p.full_name, p.email or "", "" if p.erased else p.username] | join(" ") | lower }}">
+  {% if former %}<th scope="row"><span class="person">{{ face(p) }}<span><b>{{ p.full_name or p.username }}</b><small>{{ "Personal details deleted on request" if p.erased else p.email or p.username }}</small></span></span></th><td>{{ p.role | capitalize }}</td><td>{{ p.removed_at | day }}</td>
+    <td>{% if p.erased %}<small>Cannot be restored</small>{% else %}<div class="row"><form method="post" action="/accounts/{{ p.id }}/restore"><button aria-label="Restore {{ p.full_name or p.username }}">Restore</button></form><a class="button bad" href="/accounts/{{ p.id }}/remove" data-box>Delete their data…</a></div>{% endif %}</td>
+  {% else %}<th scope="row"><a class="person" href="/accounts/{{ p.id }}" data-box>{{ face(p) }}<span><b>{{ p.full_name or p.username }}{{ " (you)" if p.id == user.id }}</b><small>{{ p.email or "No email address yet" }}</small></span></a></th><td>{{ p.role | capitalize }}<small>{{ p.department }}</small></td>
+    <td>{{ state(p) }}{% if p.must_change and p.active %}<small>{{ code_left(p) }}</small>{% endif %}</td><td>{{ p.last_login | day }}</td>{% endif %}</tr>{% endfor %}
+  <tr id="nobody" hidden><td colspan="4" class="soft">Nobody matches.</td></tr></tbody>
+</table></div>
+{% else %}<section class="card quiet"><p class="soft">Nobody yet.</p></section>{% endif %}
+{% if box %}{% include box %}{% endif %}
+{% endblock %}
+{% block script %}<script src="/static/accounts.js" defer></script>{% endblock %}

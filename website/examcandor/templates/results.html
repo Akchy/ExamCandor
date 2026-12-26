@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% from "parts.html" import n, who, exam_head, seen, serious %}{% from "icons.html" import icon %}
+{% block title %}Results of {{ exam.name }}{% endblock %}
+{% block style %}<link rel="stylesheet" href="/static/results.css">{% endblock %}
+{% macro at_student(s) %}/exams/{{ exam.id }}/results?{{ {"student": s.id, "show": show} | urlencode }}{% endmacro %}
+{% macro time(clock, at, length, says, mark=false) %}<button type="button" data-at="{{ at }}" data-length="{{ length }}" data-says="{{ says }}"{% if mark %} class="mark"{% endif %} title="Play this moment">{{ clock }}</button>{% endmacro %}
+{% block content %}
+{% call exam_head(exam, here, students, undecided, violations, shared) %}{% if results %}<a class="button" href="/exams/{{ exam.id }}/results.csv" download>{{ icon("down") }}Download CSV</a>{% endif %}{% endcall %}
+{% if not results %}<section class="card quiet empty"><h2>No confirmed flags yet</h2><p class="soft">Students appear here when you or a reviewer confirms a flag, or marks something the AI missed.</p></section>
+{% else %}{% set before = listed[place - 1] if place else none %}{% set after = listed[place + 1] if place + 1 < listed | length else none %}
+<div class="outcome" id="outcome">
+<section aria-label="Students with something confirmed or marked"><form method="get" action="/exams/{{ exam.id }}/results" id="showing"><select name="show" aria-label="Show">{% for w, k in counts.items() %}<option value="{{ w }}" {{ "selected" if w == show }} {{ "disabled" if not k }}>{{ {"undecided": "Not decided", "all": "All"}.get(w) or decisions[w] }} ({{ k }})</option>{% endfor %}</select><button>Show</button></form>
+  <ul class="names">{% for s in listed %}<li><a href="{{ at_student(s) }}" {% if s.id == chosen.id %}aria-current="true"{% endif %}><i class="{{ s.decision }}" title="{{ decisions[s.decision] }}"></i><span class="hide">{{ decisions[s.decision] }}: </span>{{ s.name }}<small>{{ (s.often + (["Marked by a person"] if s.marked else [])) | join(", ") or "Nothing any more" }}</small>{% if exam.others and s.decision %}<small>by {{ "you" if s.decided_by_id == user.id else who(s.decided_by, s.decided_by_removed) }}</small>{% endif %}</a></li>{% endfor %}</ul></section>
+<section class="one" aria-label="{{ chosen.name }}">
+<div class="title" id="title"><h2 class="large">{{ chosen.name }}</h2><small>No. {{ chosen.number }}</small>{% if chosen.left + chosen.unsure %}<small class="warnline">{{ n(chosen.left + chosen.unsure, "flag") }} still open</small>{% endif %}<a href="/exams/{{ exam.id }}/review?show=all#{{ chosen.id }}">Open in review</a>
+  {% if done %}<small class="saved" role="status">Saved for {{ done }}.</small>{% endif %}
+  <nav class="walk" aria-label="Students in this list">{% if before %}<a class="button" href="{{ at_student(before) }}" aria-label="Previous student">←</a>{% endif %}<small>{{ place + 1 }} of {{ listed | length }}</small>{% if after %}<a class="button" href="{{ at_student(after) }}" aria-label="Next student">→</a>{% endif %}</nav></div>
+<div class="see">
+  <div class="screen" id="screen" data-videos="{{ videos | tojson | forceescape }}"><video id="video" muted playsinline preload="none" {% if report.flags %}poster="{{ report.flags[0].url }}"{% endif %}></video><p id="broken" role="alert" hidden>This part of the recording cannot be played.</p>
+    <div class="controls"><button type="button" id="play" aria-label="Play">{{ icon("play") }}{{ icon("pause") }}</button><span id="now">0:00:00</span><button type="button" id="full" aria-label="Full screen" title="Full screen">{{ icon("full") }}</button></div>
+    <div class="exam" id="line" title="The whole exam"><i></i></div></div>
+  <div class="sizer" id="sizer" role="separator" aria-orientation="vertical" aria-label="Size of the recording" tabindex="0" title="Drag to change the size of the recording. Double-click for the usual size"></div>
+  <div class="finds" id="finds">
+  {% for f in report.flags %}<div class="find"><b>{{ f.name }}</b>{% if f.note %}<p>“{{ f.note }}”</p>{% endif %}{% for at, x in f.notes %}<p>{{ at }} “{{ x }}”</p>{% endfor %}<p class="says">{{ f.explanation }}</p>
+    <div class="times">{% for clock, p in f.times[:12] %}{{ time(clock, p.start, p.duration, p.explanation) }}{% endfor %}{% if f.times | length > 12 %}<details><summary>{{ f.times | length - 12 }} more</summary><div class="times">{% for clock, p in f.times[12:] %}{{ time(clock, p.start, p.duration, p.explanation) }}{% endfor %}</div></details>{% endif %}</div>
+    <small>{{ seen(f.pictures | length, f.out) }}. Confirmed by {{ who(f.by, f.by_removed) }}.</small></div>{% endfor %}
+  {% for m in report.marks %}<div class="find"><b>Marked by a person</b><p>{{ serious(m.severity) }} “{{ m.note }}”</p><div class="times">{{ time(m.clock, m.start, 0, "", true) }}</div><small>By {{ who(m.by, m.by_removed) }}.</small></div>{% endfor %}
+  {% if not report.flags and not report.marks %}<p class="soft">Nothing is confirmed about this student any more.</p>{% endif %}
+  </div>
+</div>
+<form method="post" action="/students/{{ chosen.id }}/decision" class="decide"><input type="hidden" name="show" value="{{ show }}"><input type="hidden" name="stamp" value="{{ chosen.decision_stamp }}">{% if after %}<input type="hidden" name="following" value="{{ after.id }}">{% endif %}
+  <fieldset class="switch"><legend class="hide">Decision</legend>{% for d, word in decisions.items() %}<label><input type="radio" name="decision" value="{{ d }}" {{ "checked" if d == chosen.decision }}><span>{{ word }}</span></label>{% endfor %}</fieldset>
+  <textarea name="note" rows="1" maxlength="2000" aria-label="Note, shown if you share a violation" placeholder="Note, shown if you share a violation">{{ "\n" ~ chosen.decision_note }}</textarea>
+  <button class="main">{{ "Save and next" if after else "Save" }}</button>
+  {% if exam.others and chosen.decision %}<small>{{ decisions[chosen.decision] }}, by {{ "you" if chosen.decided_by_id == user.id else who(chosen.decided_by, chosen.decided_by_removed) }}, {{ chosen.decided_at | day | lower if (chosen.decided_at | day) in ("Today", "Yesterday") else chosen.decided_at | day }}</small>{% endif %}
+</form></section></div>
+{% endif %}
+{% if box %}{% include box %}{% endif %}
+{% endblock %}
+{% block script %}<script src="/static/exam.js" defer></script>{% if results %}<script src="/static/results.js" defer></script>{% endif %}{% endblock %}

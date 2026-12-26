@@ -1,0 +1,93 @@
+# The website in Docker, without the AI model. Run from website/. See "In Docker" in README.md.
+name: examcandor
+
+services:
+  db:
+    image: postgres:17-bookworm
+    user: "${EXAMCANDOR_USER:-1000:1000}"  # who owns the data folders. See "In Docker" in README.md
+    # No network at all. The website reaches it through the shared socket folder, and nothing else can, so no password.
+    network_mode: none
+    command: ["postgres", "-c", "listen_addresses="]
+    environment:
+      POSTGRES_USER: examcandor
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - ${EXAMCANDOR_DATA:-../data}/db:/var/lib/postgresql/data
+      - socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "examcandor"]
+      interval: 2s
+      retries: 30
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  web:
+    build: {context: .., dockerfile: website/Dockerfile, target: web}
+    image: examcandor-web
+    user: "${EXAMCANDOR_USER:-1000:1000}"
+    init: true
+    environment:
+      DATABASE_URL: host=/var/run/postgresql user=examcandor dbname=examcandor
+      EXAMCANDOR_DATA: /data
+      EXAMCANDOR_RECORDINGS: /recordings
+      RECORDINGS_SHOWN: ${EXAMCANDOR_RECORDINGS:-$PWD/../recordings}  # what the admins see on the page
+      EXAMS_SHOWN: ${EXAMCANDOR_DATA:-$PWD/../data}/files/exams  # the same, for uploaded videos of exams that were removed
+      LISTEN: 0.0.0.0  # inside the container. The line below decides who can reach it
+      ORIGINS: http://localhost:${PORT:-8400}
+      HOME: /tmp
+      # Sending one-time codes, from website/.env. See "Emails" in README.md. Without SMTP_HOST the admin gets each code to pass on.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURITY: ${SMTP_SECURITY:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    ports: ["127.0.0.1:${PORT:-8400}:8400"]  # this computer only. Never remove the address
+    volumes:
+      - ${EXAMCANDOR_DATA:-../data}/files:/data
+      - /etc/localtime:/etc/localtime:ro  # times on the pages as on this computer, not UTC
+      - ${EXAMCANDOR_RECORDINGS:-../recordings}:/recordings:ro  # the admins copy exams here. Only for reading
+      - socket:/var/run/postgresql
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8400/login', headers={'Host': 'localhost:${PORT:-8400}'}))"]
+      interval: 10s
+      start_period: 20s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  # Makes up flags, to try the website without the AI model. Only with: docker compose --profile pretend up ...
+  # Never for an exam that counts.
+  pretend:
+    image: examcandor-web
+    user: "${EXAMCANDOR_USER:-1000:1000}"
+    command: ["python", "-m", "examcandor", "worker", "--pretend", "--at-once", "2"]
+    init: true
+    network_mode: none
+    environment:
+      DATABASE_URL: host=/var/run/postgresql user=examcandor dbname=examcandor
+      EXAMCANDOR_DATA: /data
+      EXAMCANDOR_RECORDINGS: /recordings
+      HOME: /tmp
+    volumes:
+      - ${EXAMCANDOR_DATA:-../data}/files:/data
+      - ${EXAMCANDOR_RECORDINGS:-../recordings}:/recordings:ro
+      - socket:/var/run/postgresql
+    depends_on:
+      web: {condition: service_healthy}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    profiles: [pretend]
+
+  test:
+    build: {context: .., dockerfile: website/Dockerfile, target: test}
+    image: examcandor-test
+    network_mode: none
+    profiles: [test]
+
+volumes:
+  socket:

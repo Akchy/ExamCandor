@@ -1,0 +1,8 @@
+<details class="full"><summary>See or write the full text that the AI model gets</summary>
+  <form method="post" action="/exams/{{ exam.id }}/rules" class="stack" data-step="">
+    <p class="soft">Only for special cases. If you change this text, the choices above are no longer used.</p>
+    <label>Rules <textarea name="rules" rows="18" maxlength="20000" required>
+{{ exam.rules }}</textarea></label>
+    <label>Names that are always a violation, without asking the AI model <textarea name="blocked" rows="14" maxlength="20000">
+{{ exam.blocked }}</textarea></label>
+    <div class="row"><button>Save this text</button></div></form></details>

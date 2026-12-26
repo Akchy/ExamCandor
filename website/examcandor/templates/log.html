@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% from "parts.html" import who %}
+{% block title %}Log{% endblock %}
+{% block content %}
+<div><h1>Log</h1><p class="soft">Who did what, and when. Students appear only as numbers, and what the AI model found is never here. Nobody can change or delete an entry.</p></div>
+<form class="filters logfilters" id="filters" method="get" action="/log">
+  <label class="all">Search<input type="search" name="q" value="{{ f.q }}" maxlength="200" placeholder="A person, an exam, a student’s number, or a word such as “deleted”" autocomplete="off"></label>
+  <label>Person<select name="who"><option value="">Everybody</option>{% for id, p in people.items() %}<option value="{{ id }}" {{ "selected" if id == f.who }}>{{ p.shown }}</option>{% endfor %}<option value="website" {{ "selected" if f.who == "website" }}>The website</option><option value="link" {{ "selected" if f.who == "link" }}>Somebody with the link</option></select></label>
+  <label>What<select name="kind"><option value="">Everything</option>{% for id, name in kinds.items() %}<option value="{{ id }}" {{ "selected" if id == f.kind }}>{{ name }}</option>{% endfor %}</select></label>
+  <label>Exam<select name="exam"><option value="">All exams</option>{% for id, name in exams.items() %}<option value="{{ id }}" {{ "selected" if id == f.exam }}>{{ name }}</option>{% endfor %}</select></label>
+  <label>From<input type="date" name="from" value="{{ f.from or "" }}"></label><label>To<input type="date" name="to" value="{{ f.to or "" }}"></label>
+  <button id="show">Show</button>
+</form>
+<div class="stack" id="log">
+<div class="logcount"><span class="soft" id="count" role="status">{% if f.before %}Older entries{% elif next %}The newest {{ entries | length }} entries{% else %}{{ entries | length }} {{ "entry" if entries | length == 1 else "entries" }}{% endif %}</span>{% if f.any %}<a href="/log">Clear the filters</a>{% endif %}<button type="button" id="newest" hidden>Back to the newest</button></div>
+<section class="card flush lines logbox" id="entries" aria-label="Entries" tabindex="0">{% for e in entries %}
+{% if loop.changed(e.at.date()) %}<h2 class="logday" data-day="{{ e.at.date() }}">{{ (e.at | day) ~ ", " if (e.at | day) in ("Today", "Yesterday") }}{{ e.at | date }}</h2>{% endif %}
+<div class="entry"><time datetime="{{ e.at.isoformat() }}">{{ e.at.strftime("%H:%M") }}</time><div><b>{{ who(e.who, e.removed) }}</b><small>{{ e.role }}</small></div>
+  <div>{% if e.more %}<details><summary>{{ e.text }}</summary>{% for m in e.more %}<p>{{ m }}</p>{% endfor %}</details>{% else %}{{ e.text }}{% endif %}</div><div><small>{{ e.exam }}</small></div></div>
+{% endfor %}<div class="logend" id="end">{% if next %}<a class="button" id="older" href="/log?{{ {"q": f.q, "who": f.who, "kind": f.kind, "exam": f.exam, "from": f.from or "", "to": f.to or "", "before": next} | urlencode }}">Show older</a>{% elif entries %}No older entries for these dates and filters.{% else %}Nothing matches these filters.{% endif %}</div></section>
+{% if f.before %}<div class="row"><a href="/log?{{ {"q": f.q, "who": f.who, "kind": f.kind, "exam": f.exam, "from": f.from or "", "to": f.to or ""} | urlencode }}">Back to the newest</a></div>{% endif %}
+</div>
+{% endblock %}
+{% block script %}<script src="/static/log.js" defer></script>{% endblock %}

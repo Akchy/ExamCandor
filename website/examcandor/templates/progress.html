@@ -1,0 +1,11 @@
+<div class="live" data-live="{{ '1' if p.state in ('checking', 'stopping') else '' }}" data-from="/exams/{{ exam.id }}/progress">
+{% if p.state == "not started" %}<p class="soft">Checking has not started.</p>
+{% else %}
+<p><strong>{{ {"checking": "Checking", "stopping": "Stopping", "stopped": "Stopped", "finished": "Finished"}[p.state] }}:</strong>
+  {{ p.done }} of {{ p.total }} videos checked{% if p.failed %}, <span class="error">{{ p.failed }} failed</span>{% endif %}{% if p.minutes_left is not none %}, about {{ "%d h %d min" | format(p.minutes_left // 60, p.minutes_left % 60) if p.minutes_left >= 60 else "%d min" | format([p.minutes_left, 1] | max) }} left{% endif %}</p>
+<progress value="{{ p.done + p.failed }}" max="{{ p.total }}" aria-label="Videos checked"></progress>
+{% for e in p.errors %}<p class="soft">{{ e.n }} failed: {{ e.error }}</p>{% endfor %}
+{% endif %}
+{% if p.state == "checking" and p.worker == "gone" %}<p class="error">The checking program is not running. Ask the admin.</p>
+{% elif p.state == "checking" and p.worker == "no model" %}<p class="soft">Waiting for the AI model. It needs about two minutes to start. If this message stays, ask the admin.</p>{% endif %}
+</div>

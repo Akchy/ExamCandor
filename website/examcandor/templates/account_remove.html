@@ -1,0 +1,14 @@
+{% set name = person.full_name or person.username %}{% set left = person.removed_at %}{% set why = typed.why or "left" %}
+<dialog open aria-labelledby="boxtitle"><form method="post" action="/accounts/{{ person.id }}/remove" class="inside" id="removeperson" data-username="{{ person.username }}">
+  <header><div><h2 class="large" id="boxtitle">{{ "Delete the data of" if left else "Remove" }} {{ name }}</h2>
+    <p class="soft">{{ person.role | capitalize }}{% if person.exams %}, {{ n(person.exams, "exam") }}{% endif %}{% if person.students %}, {{ n(person.students, "student") }}{% endif %}{% if person.answers %}, {{ n(person.answers, "answered flag") }}{% endif %}</p></div>{{ close() }}</header>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <fieldset class="options"><legend>Why?</legend>
+    {% if not left %}<label><input type="radio" name="why" value="left" {{ "checked" if why == "left" }}><span><b>They left the institute</b><small>They can no longer log in. Their name stays with their work, and you can restore them.</small></span></label>{% endif %}
+    <label><input type="radio" name="why" value="erased" {{ "checked" if left or why == "erased" }}><span><b>They asked for their data to be deleted</b><small>Name, email, username and department are deleted for good. Their work stays, under a name such as “Former {{ person.role }} 1”.</small></span></label></fieldset>
+  {% if person.role == "professor" and person.alone %}<label>Who takes over {{ "the exam" if person.alone == 1 else "the %d exams" | format(person.alone) }}?<select name="heir"><option value="">Nobody for now: locked until they are restored</option>
+    {% for h in heirs %}<option value="{{ h.id }}" {{ "selected" if h.id == typed.heir }}>{{ h.shown }}{% if h.shown != h.username %} ({{ h.username }}){% endif %}</option>{% endfor %}</select><small>They then see its students, recordings and results.{% if person.exams > person.alone %} The other exams go on with their other professors.{% endif %}</small></label>
+  <p class="error" id="needsheir" role="alert" hidden>Choose who takes over the exams. A deleted person cannot be restored, so the exams would stay locked.</p>{% endif %}
+  <label><span>Type <b>{{ person.username }}</b> to confirm</span><input name="username" autocomplete="off" autocapitalize="none" required autofocus></label>
+  <div class="row"><button class="bad" data-left="Remove" data-erased="Remove and delete their data">{{ "Delete their data" if left else "Remove" }}</button><a class="button" href="/accounts{{ "?former=1" if left }}" data-close>Cancel</a></div>
+</form></dialog>

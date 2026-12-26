@@ -1,0 +1,19 @@
+{% set days %}<select name="days">{% for d in (7, 14, 30) %}<option value="{{ d }}" {{ "selected" if d == 14 }}>{{ d }} days</option>{% endfor %}</select>{% endset %}
+<dialog open aria-labelledby="boxtitle" data-home="/exams/{{ exam.id }}/results">{% if link %}<div class="inside">
+  <header><div><h2 class="large" id="boxtitle">The link is ready</h2><p class="soft">It works until {{ shared.until | date }}. Copy it now: it is shown only this once.</p></div></header>
+  <input id="link" class="link" readonly value="{{ link }}" aria-label="The link">
+  {% if only_here %}<p class="warnline">This website opens only on this computer for now, so the link works only here.</p>{% endif %}
+  <div class="row"><button type="button" class="main" data-copy="link">Copy the link</button><a class="button" href="/exams/{{ exam.id }}/results" data-close>Done</a></div>
+</div>{% elif shared and not new %}<div class="inside">
+  <header><div><h2 class="large" id="boxtitle">Shared until {{ shared.until | date }}</h2><p class="soft">Anyone with the link can see the {{ n(counts.violation, "violation") }}. {{ "Opened " ~ n(shared.opened, "time") ~ ", last " ~ (shared.opened_at | day | lower if (shared.opened_at | day) in ("Today", "Yesterday") else "on " ~ (shared.opened_at | day)) if shared.opened else "Not opened yet" }}.</p></div></header>
+  {% if counts.violation %}<p class="soft">The link itself was shown only once. If you lost it, make a new one.</p>{% endif %}
+  <div class="row"><a class="button" href="/exams/{{ exam.id }}/shared">See what they see</a>{% if counts.violation %}<a class="button" href="/exams/{{ exam.id }}/share?new=1" data-box>New link</a>{% endif %}<form method="post" action="/exams/{{ exam.id }}/share/stop" data-here><button class="bad">Stop sharing</button></form><a class="button" href="/exams/{{ exam.id }}/results" data-close>Close</a></div>
+</div>{% else %}<form method="post" action="/exams/{{ exam.id }}/share" class="inside" data-here>
+  <header><div><h2 class="large" id="boxtitle">{{ "Make a new link?" if shared else "Share the results" }}</h2><p class="soft">{% if shared %}The old link stops working at once.{% else %}A page that can only be read, with the {{ n(counts.violation, "student") }} you decided {{ "is" if counts.violation == 1 else "are" }} a violation.{% endif %}</p></div></header>
+  {% if counts.undecided and not shared %}<p class="warnline">{{ n(counts.undecided, "student") }} {{ "is" if counts.undecided == 1 else "are" }} not decided yet. The page shows a student only if you decide “Violation”, also later.</p>{% endif %}
+  {% if not shared %}<div><p><b>They see</b> names, what was confirmed and when, the whole recording of {{ "this student" if counts.violation == 1 else "these students" }}, and your notes.</p><p><b>They do not see</b> other students or reviewers.</p></div>
+  <p class="warnline">The recording also contains what you left out or dismissed, although nothing points to it.</p>{% endif %}
+  <label>The {{ "new " if shared }}link works for{{ days }}</label>
+  <p class="soft">Anyone who has the link can open the page and watch, without a login.</p>
+  <div class="row"><button class="main">Make {{ "a new" if shared else "the" }} link</button>{% if not shared %}<a class="button" href="/exams/{{ exam.id }}/shared">See the page first</a>{% endif %}{% if shared %}<a class="button" href="/exams/{{ exam.id }}/share" data-box>Back</a>{% else %}<a class="button" href="/exams/{{ exam.id }}/results" data-close>Cancel</a>{% endif %}</div>
+</form>{% endif %}</dialog>

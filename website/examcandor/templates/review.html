@@ -1,0 +1,92 @@
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Review {{ exam.name }}{% endblock %}
+{% block style %}<link rel="stylesheet" href="/static/review.css">{% endblock %}
+{% block main %} id="review" data-exam="{{ exam.id }}" data-owner="{{ "1" if owner }}"{% endblock %}
+{% block content %}
+<aside id="list" aria-label="Students">
+  <div class="find"><input type="search" id="search" aria-label="Search students" placeholder="{{ "Search name or number" if owner else "Search number" }}" autocomplete="off"><button type="button" id="closelist" class="plain" aria-label="Hide the student list" title="Hide the student list">{{ icon("close") }}</button></div>
+  <div class="chips" role="group" aria-label="Which students">{% for x, words in (("all", "All"), ("left", "To review"), ("found", "Has incidents")) %}<button type="button" data-show="{{ x }}" aria-pressed="{{ "true" if x == "left" else "false" }}">{{ words }}</button>{% endfor %}</div>
+  <div class="sort"><small id="count" role="status"></small><select id="order" aria-label="Sort students"><option value="az">A–Z</option><option value="review">Most to review</option><option value="incidents">Most incidents</option></select></div>
+  <div id="students"></div>
+  <div id="wide" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Width of the student list" title="Drag to make the student list wider or narrower. Double-click for the usual width"></div>
+</aside>
+<section id="work">
+  <div class="revhead">
+    <div class="where"><button type="button" id="openlist" title="Show the student list">{{ icon("people") }}<span id="listname">Students</span></button><a href="{{ "/exams/" ~ exam.id if owner else "/" }}" class="back" title="Back">{{ icon("back") }}<span>{{ exam.name }}</span></a><h1 id="who">{{ exam.name }}</h1></div>
+    <small id="status" role="status"></small>
+    <div class="mine"><span class="bar" id="bar"><progress id="progress" max="1" value="0" aria-hidden="true"></progress></span><small id="totals"></small></div>
+    <button type="button" id="undo" class="plain" disabled aria-label="Undo" title="Undo (U)">{{ icon("undo", 20) }}</button>
+    <button type="button" id="help" class="plain" aria-label="What is allowed, and keys" title="What is allowed, and keys (?)">{{ icon("help", 20) }}</button>
+  </div>
+  <p id="only" hidden>Showing only: <b id="onlywhat"></b> <button type="button" id="showall" class="linkish">Show all</button></p>
+  <p id="empty" class="card quiet">Choose a student.</p>
+  <nav id="strip" aria-label="Flags of this student" hidden>
+    <div id="flags"></div>
+    <button type="button" id="allbutton" aria-expanded="false" aria-controls="allflags" hidden><span><span id="alltext1"></span><small id="allleft"></small></span>{{ icon("open", 16) }}</button>
+    <button type="button" id="then" hidden><span><small>Then</small><span id="thenname"></span></span>{{ icon("right") }}</button>
+    <div id="allflags" hidden></div>
+  </nav>
+  <div id="body" hidden>
+    <section id="watch" aria-label="Recording">
+      <div id="player">
+        <video id="video" muted playsinline preload="metadata"></video>
+        <div id="size" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Size of the recording" title="Drag to make the recording smaller or larger. Double-click for the usual size"></div>
+        <div id="line"><div id="marksonline" aria-hidden="true"></div><b id="headline"></b><input type="range" id="seek" min="0" max="300" step="1" value="0" aria-label="Place in the exam"></div>
+        <div id="axis" aria-hidden="true"></div>
+        <div id="controls">
+          <button type="button" id="play" class="plain" aria-label="Play or pause" title="Play or pause (Space)">{{ icon("play") }}{{ icon("pause") }}</button>
+          <button type="button" class="jump" data-jump="-10">−10 s</button><button type="button" class="jump" data-jump="10">+10 s</button>
+          <span id="time"></span>
+          <button type="button" id="mark" class="jump" title="Mark something the AI model missed (M)">{{ icon("flag", 16) }}Mark something missed</button>
+          <select id="speed" aria-label="Speed">{% for x in ("0.5", "1", "1.5", "2", "4", "8") %}<option value="{{ x }}" {{ "selected" if x == "1" }}>{{ x }}×</option>{% endfor %}</select>
+          <button type="button" id="fullscreen" class="plain" aria-label="Full screen" title="Full screen">{{ icon("full") }}</button>
+        </div>
+      </div>
+      <form id="markform" class="card quiet" hidden>
+        <h2 id="markat"></h2>
+        <label>What do you see? <input id="marknote" maxlength="500" autocomplete="off" required></label>
+        <div class="row"><div class="switch" role="radiogroup" aria-label="How serious"><label><input type="radio" name="severity" value="violation" checked><span>Violation</span></label><label><input type="radio" name="severity" value="suspicious"><span>Suspicious</span></label></div>
+        <button class="main">Save</button><button type="button" id="markcancel">Cancel</button></div>
+      </form>
+      <div id="sheet" hidden>
+        <div class="spread"><h2 id="sheettitle"></h2><button type="button" id="separate" class="linkish">Make a separate flag</button></div>
+        <p id="sheettext" class="soft">One answer for all of them. Leave out the ones that do not show it.</p>
+        <form id="setform" class="card quiet" hidden><p>Choose the times to answer separately. They become their own flag, with their own answer and note. The others stay here.</p>
+          <div class="row"><label>Name<input id="setname" maxlength="60" autocomplete="off" required placeholder="Example: Yahoo, sending"></label><button class="main" id="setsave"></button><button type="button" id="setcancel">Cancel</button></div></form>
+        <form id="timeform" class="card quiet" hidden><label><span id="timelabel"></span><input id="timenote" maxlength="500" autocomplete="off"></label><button>Done</button></form>
+        <div id="pictures"></div>
+      </div>
+    </section>
+    <div id="side">
+      <section id="chosen" class="card" aria-label="Your answer" hidden>
+        <header><h2 id="title" class="large"></h2><span id="state" class="pill"></span></header>
+        <p id="from" class="soft"><span id="fromapp"></span> <button type="button" id="putback" class="linkish">Put it back</button></p>
+        <p id="again" class="warnline"></p>
+        <div id="asked"></div>
+        <div id="says"><small id="sev"></small><p id="why"></p><details id="more"><summary>What it saw</summary><p id="rule"></p><ul id="evidence"></ul></details></div>
+        <div class="answers" role="group" aria-label="Answer">
+          <button type="button" data-answer="confirmed"><span>Confirm<small>It is open or in use</small></span><kbd>C</kbd></button>
+          <button type="button" data-answer="dismissed"><span>Dismiss<small>Wrong, or only a tab or bookmark</small></span><kbd>D</kbd></button>
+          <button type="button" data-answer="unsure"><span>Not sure<small>{{ "Keep it for later" if owner else "Ask the professor" }}</small></span><kbd>S</kbd></button>
+        </div>
+        <p id="covers" class="soft" role="status"></p>
+        <label><span id="notelabel"></span><input id="note" maxlength="500" autocomplete="off" placeholder="If something needs explaining"></label>
+        <button type="button" id="clear" class="linkish">Take the answer back</button>
+      </section>
+      <section id="finished" class="card quiet" hidden><div><h2 id="finishedtitle" class="large"></h2><p id="finishedtext" class="soft"></p></div>
+        <button type="button" id="next" class="main"><span id="nextname"></span> <kbd>Enter</kbd></button><button type="button" id="others" class="main">Review the others <kbd>Enter</kbd></button>
+        <div id="thatsall"><b id="alltitle"></b><p id="alltext" class="soft"></p></div><button type="button" id="doubts" class="main"></button><a id="home" class="button main" href="{{ "/exams/" ~ exam.id if owner else "/" }}">{{ "Back to the exam" if owner else "Back to your reviews" }}</a></section>
+      <div id="unchecked"></div>
+      <section id="marked" hidden><h2>Missed by the AI model</h2><div id="marks"></div></section>
+    </div>
+  </div>
+</section>
+<dialog id="helpbox" aria-labelledby="helptitle"><div class="inside"><header><div><h2 class="large" id="helptitle">What is allowed, and how to answer</h2><p class="soft">{{ exam.name }}</p></div><button type="button" class="plain" id="closehelp" aria-label="Close">{{ icon("close") }}</button></header>
+  <section class="meaning"><p><b>Confirm</b> when the app is open or in use. Whether it is a violation is the professor's decision.</p><p><b>Dismiss</b> when the AI model is wrong, or when it is only a tab, a bookmark or a logo.</p><p><b>Not sure</b> {{ "keeps the flag for later." if owner else "sends the flag to the professor. A note helps." }}</p></section>
+  <section><h3>In this exam</h3>
+  {% if exam.choices %}{% for g, x in groups.items() %}{% set w = exam.choices[g] %}<div class="rulerow"><span>{{ x.name }}<small>{{ x.examples }}</small></span><span class="pill {{ {"violation": "red", "suspicious": "amber", "allowed": "green"}[w] }}">{{ words[w] }}</span></div>{% endfor %}
+  <div class="rulerow"><span>Websites, PDFs and offline notes<small>Everything that is not in a group above</small></span><span class="pill green">Allowed</span></div>
+  {% if exam.own_words %}<p class="own soft">From the professor: “{{ exam.own_words }}”</p>{% endif %}
+  {% else %}<pre>{{ exam.rules }}</pre>{% endif %}</section>
+  <section><h3>Keys</h3><dl class="keys">{% for keys, what in ((("C", "D", "S"), "Confirm, dismiss, not sure"), (("Space",), "Play or pause"), (("←", "→"), "The times it was seen"), (("↑", "↓"), "The flags of this student"), (("L",), "Leave this time out"), (("N",), "Note about this time"), (("U",), "Undo"), (("M",), "Mark something missed"), (("Enter",), "Next student, when this one is done")) %}<dt>{% for k in keys %}<kbd>{{ k }}</kbd> {% endfor %}</dt><dd>{{ what }}</dd>{% endfor %}</dl></section></div></dialog>
+{% endblock %}
+{% block script %}<script src="/static/review.js" defer></script>{% endblock %}

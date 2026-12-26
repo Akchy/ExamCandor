@@ -1,0 +1,20 @@
+{% set me = person.id == user.id %}{% set t = typed or {"name": person.full_name, "email": person.email or "", "username": person.username, "department": person.department} %}
+<dialog open class="side" aria-labelledby="boxtitle"><div class="inside">
+  <header>{{ face(person, true) }}<div><h2 class="large" id="boxtitle">{{ person.full_name or person.username }}</h2>{{ state(person) }}</div>{{ close() }}</header>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if person.must_change and person.active %}<section class="advice"><div><b>{{ code_left(person) }}.</b><p>{{ "Make a new code to let them in." if person.too_old else "They have not used their code yet." }}</p></div>{% if not me %}<form method="post" action="/accounts/{{ person.id }}/reset"><button>{{ "Send a new code" if can_mail and person.email else "Make a new code" }}</button></form>{% endif %}</section>{% endif %}
+  <form method="post" action="/accounts/{{ person.id }}" class="stack" id="editperson" data-username="{{ person.username }}">
+    <label>Full name<input name="name" value="{{ t.name }}" maxlength="100" autocomplete="off" required></label>
+    <label>Email<input type="email" name="email" value="{{ t.email }}" maxlength="254" autocomplete="off" required></label>
+    <div class="pair"><div><label>Username<input name="username" value="{{ t.username }}" minlength="3" maxlength="40" autocomplete="off" autocapitalize="none" aria-describedby="check" required></label><div class="check" id="check" role="status"></div></div>
+      <label>Department (optional)<input name="department" value="{{ t.department }}" maxlength="100" autocomplete="off"></label></div>
+    <dl class="facts"><dt>Role</dt><dd>{{ person.role | capitalize }}</dd><dt>Added</dt><dd>{{ person.created_at | day }}{% if person.by %}, by {{ person.by }}{% endif %}</dd><dt>Last login</dt><dd>{{ person.last_login | day }}</dd>
+      {% if person.role != "admin" %}<dt>Exams</dt><dd>{{ person.exams }}</dd>{% endif %}{% if person.role == "reviewer" %}<dt>Work</dt><dd>{{ n(person.students, "student") }}, {{ n(person.answers, "flag") }} answered</dd>{% endif %}</dl>
+    <div class="row"><button class="main">Save changes</button></div>
+  </form>
+  {% if me %}<p class="soft">This is your own account, so you cannot disable or remove it.</p>
+  {% else %}<div class="row danger">
+    {% if not (person.must_change and person.active) %}<form method="post" action="/accounts/{{ person.id }}/reset"><button title="Their password stops working at once">{{ "Email a new code" if can_mail and person.email else "Make a new code" }}</button></form>{% endif %}
+    <form method="post" action="/accounts/{{ person.id }}/{{ "disable" if person.active else "enable" }}"><button>{{ "Disable" if person.active else "Enable" }}</button></form>
+    <a class="button bad" href="/accounts/{{ person.id }}/remove" data-box>Remove…</a></div>{% endif %}
+</div></dialog>

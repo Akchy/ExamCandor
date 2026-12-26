@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% from "parts.html" import bar, n, who, initials, exam_head %}{% from "icons.html" import icon %}
+{% block title %}{{ exam.name }}{% endblock %}
+{% block content %}
+{% call exam_head(exam, here, students, undecided, violations, shared) %}{% endcall %}
+{% include "stages.html" %}
+{% if todos %}<section class="card flush waiting" aria-labelledby="waiting"><div class="todo"><h2 id="waiting">Waiting for you</h2></div>
+{% for w in todos %}<div class="todo">{{ icon(w.icon, 20) }}<div><b>{{ w.title }}</b><p class="soft">{{ w.text }}</p></div>{% if w.post %}<form method="post" action="{{ w.href }}">{% for name, value in w.post.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}<button>{{ w.button }}</button></form>{% else %}<a class="button" href="{{ w.href }}">{{ w.button }}</a>{% endif %}</div>{% endfor %}</section>
+{% else %}<section class="card quiet"><p>{% if stage == 2 %}<b>Nothing to do now.</b> The server goes on by itself, so you can close this page. Reviewers can already start with the students that are checked.
+{% elif stage == 5 %}<b>This exam is finished.</b> Every flag is answered, and you have decided about every student with something confirmed or marked.{% else %}<b>Nothing to do now.</b> The reviewers are working on the flags.{% endif %}</p></section>{% endif %}
+
+{% if apps %}<div class="head"><h2>Flags by app</h2><p class="key"><span class="confirmed">Confirmed</span><span class="dismissed">Dismissed</span><span class="unsure">Not sure</span><span class="left">To review</span></p></div>
+<div class="wide card flush"><table>
+  <thead><tr><th>App</th><th class="num">Students</th><th class="grow">Answered so far</th><th><span class="hide">Review</span></th></tr></thead>
+  <tbody>{% for a in apps %}
+  <tr><th scope="row"><b>{{ a.name }}</b></th><td class="num">{{ a.students }}</td>
+    <td><span class="split" aria-hidden="true">{% for k in ("confirmed", "dismissed", "unsure", "left") if a[k] %}<progress class="{{ k }}" data-part="{{ a[k] }}" max="1" value="1"></progress>{% endfor %}</span>
+      <small>{{ a.confirmed }} confirmed, {{ a.dismissed }} dismissed, {% if a.unsure %}{{ a.unsure }} not sure, {% endif %}{{ a.left }} to review</small></td>
+    <td class="num"><a class="button small" href="/exams/{{ exam.id }}/review?{{ {"app": a.app, "show": "left" if a.left else "all"} | urlencode }}" aria-label="Review {{ a.name }}">{{ "Review %d" | format(a.left) if a.left else "Look" }}</a></td></tr>
+  {% endfor %}</tbody></table></div>{% endif %}
+{% if hidden %}<p class="soft">Allowed in this exam, so not shown: {% for name, k in hidden.items() %}{{ name }} ({{ n(k, "flag") }}){{ ", " if not loop.last }}{% endfor %}. <a href="/exams/{{ exam.id }}/setup#allowed">Change</a></p>{% endif %}
+
+<div class="head"><h2>Reviewers</h2><a href="/exams/{{ exam.id }}/setup#reviewers">Change</a></div>
+<section class="card">{% macro work(name, its, removed=false) %}{% set f = its | sum(attribute="flags") %}{% set a = f - its | sum(attribute="left") %}
+<div class="reviewer"><span class="face" aria-hidden="true">{{ initials(name) }}</span><div><p><b>{{ who(name, removed) }}</b><small>{{ n(its | length, "student") }}, {{ a }} of {{ n(f, "flag") }} answered</small></p>{{ bar(100 * a / f if f else 0, "ink") }}</div></div>{% endmacro %}
+{% for r in reviewers %}{% set its = students | selectattr("reviewer_id", "equalto", r.id) | list %}{% if its or not r.removed %}{{ work(r.shown, its, r.removed) }}{% endif %}{% endfor %}
+{% set mine = students | selectattr("reviewer_id", "none") | list %}{% if mine %}{{ work("You", mine) }}{% endif %}</section>
+{% endblock %}
+{% block script %}<script src="/static/progress.js" defer></script><script src="/static/exam.js" defer></script>{% endblock %}

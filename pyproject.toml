@@ -1,0 +1,18 @@
+[project]
+name = "examcandor"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "ollama",
+    "onnxruntime",
+    "opencv-python-headless",
+    "rapidocr",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["checker/tests"]
+pythonpath = ["checker"]

@@ -1,0 +1,47 @@
+{% from "icons.html" import icon %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} · ExamCandor</title>
+<link rel="icon" href="/static/logo.svg" type="image/svg+xml">
+<script src="/static/boot.js"></script>
+<link rel="stylesheet" href="/static/style.css">{% block style %}{% endblock %}
+</head>
+<body{% if user %} class="app"{% endif %}>
+{% if user %}
+{% set at = request.url.path %}
+<nav id="menu" aria-label="Main">
+  <div class="top"><a class="brand" href="/"><img src="/static/logo.svg" width="24" height="24" alt="">ExamCandor</a><button type="button" id="menubutton" class="plain" aria-label="Open or close the menu" aria-controls="menu">{{ icon("panel", 20) }}</button></div>
+  {% if user.role == "professor" %}
+  <a class="item new" href="/exams/new" title="New exam">{{ icon("plus") }}<span>New exam</span></a>
+  <a class="item" href="/" title="Exams" {% if at == "/" %}aria-current="page"{% endif %}>{{ icon("exam") }}<span>Exams</span></a>
+  {% elif user.role == "reviewer" %}
+  <a class="item" href="/" title="Your reviews" {% if at == "/" %}aria-current="page"{% endif %}>{{ icon("home") }}<span>Your reviews</span></a>
+  {% else %}
+  <a class="item" href="/accounts" title="People" {% if at.startswith("/accounts") %}aria-current="page"{% endif %}>{{ icon("people") }}<span>People</span></a>
+  <a class="item" href="/exams" title="Exams" {% if at == "/exams" or at.startswith(("/deleted", "/current")) %}aria-current="page"{% endif %}>{{ icon("exam") }}<span>Exams</span></a>
+  <a class="item" href="/recordings" title="Recordings" {% if at.startswith("/recordings") %}aria-current="page"{% endif %}>{{ icon("folder") }}<span>Recordings</span></a>
+  <a class="item" href="/log" title="Log" {% if at == "/log" %}aria-current="page"{% endif %}>{{ icon("list") }}<span>Log</span></a>
+  {% endif %}
+  {% if recent %}
+  <div class="recent"><p>{{ "Recent" if user.role == "professor" else "Assigned to you" }}</p>
+  {% for e in recent %}<a class="item" href="/exams/{{ e.id }}{{ "/review" if user.role == "reviewer" }}" {% if at.startswith("/exams/" + e.id) %}aria-current="page"{% endif %}><span>{{ e.name }}</span></a>{% endfor %}</div>
+  {% endif %}
+  <div class="bottom">
+    <button type="button" id="theme" class="item" title="Light, dark, or the same as your computer">{{ icon("theme") }}<span>Theme: <b id="themename">Auto</b></span></button>
+    <a class="item" href="/password" title="Change password" {% if at == "/password" %}aria-current="page"{% endif %}>{{ icon("key") }}<span>Change password</span></a>
+    <div class="who"><span class="face" aria-hidden="true">{{ user.shown[:2] | upper }}</span><span class="name">{{ user.shown }}<small>{{ user.role | capitalize }}</small></span>
+    <form method="post" action="/logout"><button class="plain" aria-label="Log out" title="Log out">{{ icon("out") }}</button></form></div>
+  </div>
+</nav>
+{% endif %}
+<main{% block main %}{% endblock %}>
+{% if error and not box %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if saved %}<p class="saved" role="status">Saved.</p>{% endif %}
+{% block content %}{% endblock %}
+{% if undo %}<form class="undo" method="post" action="{{ undo.to }}" data-once {% if undo.then %}data-then="{{ undo.then }}" data-wait="{{ undo.wait }}"{% endif %}><span role="status">{{ undo.text }}</span><button>Undo</button><i aria-hidden="true"></i></form>{% endif %}
+</main>
+<script src="/static/ui.js" defer></script>
+{% block script %}{% endblock %}
+</body>
+</html>

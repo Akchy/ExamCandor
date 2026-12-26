@@ -1,0 +1,12 @@
+{% set s = students | selectattr("id", "equalto", open_id) | first %}{% set made = results | selectattr("id", "equalto", open_id) | first %}
+<dialog open class="side" aria-labelledby="boxtitle"><div class="inside">
+  <header><span class="face bigface" aria-hidden="true">{{ initials(s.name) }}</span><div><h2 class="large" id="boxtitle">{{ s.name }}</h2><p class="soft">No. {{ s.number }}, {{ s.checked }} of {{ n(s.videos, "video") }} checked</p></div><a class="plain" href="/exams/{{ exam.id }}/students" data-close aria-label="Close">{{ icon("close") }}</a></header>
+  <section><h3>Flags</h3>{% for f in glance.flags %}{% set tone, word = {"confirmed": ("ink", "Confirmed"), "dismissed": ("grey", "Dismissed"), "unsure": ("amber", "Not sure")}.get(f.answer, ("blue", "To review")) %}
+    <div class="flagline"><div>{{ f.name }}<small>{{ seen(f.times, f.out) }}, first at {{ f.first }}</small>{% if f.note %}<small>“{{ f.note }}”</small>{% endif %}{% for at, x, out in f.notes %}<small>{{ at }}{{ ", left out:" if out }} “{{ x }}”</small>{% endfor %}</div><span class="pill {{ tone }}">{{ word }}</span></div>
+    {% else %}<p class="soft">{{ "No flags. That does not prove that nothing happened: the AI model can miss things." if s.checked + s.failed >= s.videos and not glance.marks else "The AI model flagged nothing." if s.checked + s.failed >= s.videos else "No flags yet. Not all videos are checked." }}</p>{% endfor %}</section>
+  {% if glance.marks %}<section><h3>Marked by people</h3>{% for m in glance.marks %}
+    <div class="flagline"><div>“{{ m.note }}”<small>At {{ m.clock }}, by {{ who(m.by, m.by_removed) }}</small></div>{{ serious(m.severity) }}</div>{% endfor %}</section>{% endif %}
+  <form method="post" action="/exams/{{ exam.id }}/students" class="row"><input type="hidden" name="student" value="{{ s.id }}"><label>Reviewer<select name="reviewer">{{ reviewer_options(reviewers, s.reviewer_id) }}</select></label><button>Save</button></form>
+  {% if made %}<div class="spread"><span>Your decision: <span class="pill {{ {"violation": "red", "no_action": "green"}.get(made.decision, "grey") }}">{{ {"violation": "Violation", "no_action": "No action"}.get(made.decision, "Not decided") }}</span></span><a href="/exams/{{ exam.id }}/results?student={{ s.id }}">See the report</a></div>{% endif %}
+  <div class="row"><a class="button main" href="/exams/{{ exam.id }}/review?show=all#{{ s.id }}">Open in review</a></div>
+</div></dialog>

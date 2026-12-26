@@ -1,0 +1,9 @@
+{# Choosing reviewers. The professor never gets a list of everybody: only the chosen, those they worked with, and what a search finds. #}
+<div class="stack" id="picker" data-find="/exams/{{ exam.id }}/reviewers/find">
+  <div class="group"><h3>Chosen</h3><div class="card flush people" id="picked">{% for r in reviewers if not r.removed %}{% set k = students | selectattr("reviewer_id", "equalto", r.id) | list | length %}{{ person(r.id, r.shown, [r.department, n(k, "student") if k, "disabled" if not r.active] | select | join(", "), "Remove", chosen=true) }}{% endfor %}
+    {% for r in reviewers if r.removed %}{{ person(r.id, r.shown, n(students | selectattr("reviewer_id", "equalto", r.id) | list | length, "student") ~ ". They go to the others when you save.", "", removed=true) }}{% endfor %}</div>
+    <p class="card quiet soft" id="nopicked" {{ "hidden" if reviewers }}>Nobody yet. You review everything yourself.</p></div>
+  <div class="group"><label>Add a reviewer<input type="search" id="findperson" placeholder="Name, or the whole email address" maxlength="254" autocomplete="off" aria-describedby="hitsay"></label><div class="card flush people" id="hits" hidden></div><p class="soft" id="hitsay" role="status"></p></div>
+  <div class="group" id="knownpeople" {{ "hidden" if not known }}><div><h3>Recent</h3><small>They have reviewed for you before.</small></div><div class="card flush people" id="known">{% for r in known %}{{ person(r.id, r.shown, [r.department, "Last: " ~ r.last] | select | join(". "), "Add") }}{% endfor %}</div></div>
+  <template id="personrow">{{ person("", "", "", "Add") }}</template>
+</div>

@@ -1,0 +1,14 @@
+{% from "parts.html" import bar, n %}{% from "icons.html" import icon %}
+{% macro step(i, title, big, small, percent=none) %}<div class="{{ "later" if i > stage }}"><h2>{% if i < stage %}{{ icon("check", 15) }}{% endif %}{{ title }}</h2><b>{{ big }}</b>{% if percent is not none %}{{ bar(percent, "green" if i < stage else "blue") }}{% endif %}<small>{{ small }}</small></div>{% endmacro %}
+<div class="live" data-live="{{ "1" if p.state in ("checking", "stopping") }}" data-from="/exams/{{ exam.id }}/progress?stages=1">
+<section class="card flush path" aria-label="Where this exam is">
+{% set total = students | length %}{% set time = none if p.minutes_left is none else "about %d h left" | format(p.minutes_left // 60) if p.minutes_left >= 90 else "about %d min left" | format([p.minutes_left, 1] | max) %}
+{{ step(1, "Recordings", n(total, "student"), n(videos, "video") ~ ", " ~ (bytes | size)) }}
+{{ step(2, "Checked by the AI model", "Finished" if p.state == "finished" else {"stopping": "Stopping", "stopped": "Stopped"}.get(p.state, "%d%%" | format(100 * p.done // p.total)),
+  (n(p.failed, "video") ~ " failed" if p.failed else "All videos") if p.state == "finished" else "{:,} of {:,} videos".format(p.done, p.total) ~ (", " ~ n(p.failed, "video") ~ " failed" if p.failed else "") ~ (", " ~ time if time else ""), 100 * p.done / p.total) }}
+{{ step(3, "Reviewed by people", "%d of %d" | format(reviewed, total), n(left + unsure, "flag") ~ " still open" if flags else "No flags" ~ (" yet" if p.state != "finished"), 100 * reviewed / total) }}
+{{ step(4, "Your decisions", "%d of %d" | format(decided, results | length) if results else "None yet", "Students with something confirmed or marked", 100 * decided / (results | length) if results else 0) }}
+</section>
+{% if p.state == "checking" and p.worker == "gone" %}<p class="error">The checking program is not running. Ask the admin.</p>
+{% elif p.state == "checking" and p.worker == "no model" %}<p class="soft">Waiting for the AI model. It needs about two minutes to start. If this message stays, ask the admin.</p>{% endif %}
+</div>

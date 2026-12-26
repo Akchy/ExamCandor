@@ -1,0 +1,61 @@
+# Apps and websites that are not allowed during the exam.
+#
+# A frame is a violation straight away (no model call) when one of these terms
+# appears in an open window's title or application name, a browser tab title,
+# or a URL that the vision model read off the screen.
+#
+# Format:   tag: term, term, term
+#   tag   one word, used as the incident label on the timeline
+#   term  matched case-insensitively as whole words ("teams" does not match "steams")
+#
+# Keep terms specific: a word that also appears in ordinary pages (e.g. "signal",
+# "line", "meet") causes false alarms. Lines starting with # are ignored.
+#
+# The special "allow" line lists tools that are part of the exam itself. When the
+# vision model flags something as a chat app, AI tool or shared document and its
+# name/evidence mentions one of these, the flag is ignored.
+
+# Examena: the exam platform used for screen sharing, recording and monitoring
+allow: examena, edutechonline, examena.edutechonline.com
+
+# The special "button" line lists labels of browser buttons that are always on
+# screen. They never count as the tool being open: they are removed from tab,
+# window and URL text before matching, and a model flag that only names one of
+# them (without a chat, answer, typed question...) is ignored.
+button: ask gemini, ask.gemini, ask copilot, ai mode
+
+# Communication
+whatsapp: whatsapp, web.whatsapp.com
+telegram: telegram, web.telegram.org
+discord: discord, discord.com, discordapp.com
+slack: slack, app.slack.com
+teams: microsoft teams, teams.microsoft.com, teams.live.com
+messenger: facebook messenger, messenger.com
+wechat: wechat, weixin
+email: gmail, mail.google.com, outlook.live.com, outlook.office.com, outlook.office365.com, outlook.cloud.microsoft
+zoom: zoom meeting, zoom workplace, zoom.us
+meet: google meet, meet.google.com
+remote: anydesk, teamviewer, parsec
+
+# Shared online documents
+gdocs: google docs, google sheets, google slides, docs.google.com
+office: office.com, sharepoint.com, onedrive.live.com
+notion: notion, notion.so, notion.site
+pastebin: pastebin, pastebin.com, hackmd, hackmd.io, etherpad, codeshare.io, dontpad
+
+# AI tools
+chatgpt: chatgpt, chat.openai.com, chatgpt.com
+claude: claude.ai
+gemini: gemini, gemini.google.com, aistudio.google.com, notebooklm
+copilot: copilot.microsoft.com, github copilot, microsoft copilot
+aimode: udm=50
+perplexity: perplexity, perplexity.ai
+deepseek: deepseek, chat.deepseek.com
+grok: grok, grok.com
+mistral: le chat, chat.mistral.ai
+metaai: meta ai, meta.ai
+poe: poe.com
+qwen: chat.qwen.ai
+kimi: kimi.ai, kimi.com
+phind: phind, phind.com
+obsidian: obsidian

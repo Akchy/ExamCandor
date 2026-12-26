@@ -1,0 +1,11 @@
+<dialog open aria-labelledby="boxtitle"><form method="post" action="/accounts" class="inside" id="newperson">
+  <header><div><h2 class="large" id="boxtitle">Add a person</h2><p class="soft">{{ "They get an email with a one-time code." if can_mail else "You get a one-time code to give to them. Sending emails is not set up yet." }}</p></div>{{ close() }}</header>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <label>Full name<input name="name" value="{{ typed.name }}" maxlength="100" autocomplete="off" required autofocus></label>
+  <label>Email<input type="email" name="email" value="{{ typed.email }}" maxlength="254" autocomplete="off" required></label>
+  <div class="pair"><div><label>Username<input name="username" value="{{ typed.username }}" minlength="3" maxlength="40" autocomplete="off" autocapitalize="none" aria-describedby="check" required></label><div class="check" id="check" role="status"></div></div>
+    <label>Department (optional)<input name="department" value="{{ typed.department }}" maxlength="100" autocomplete="off"></label></div>
+  <fieldset class="options"><legend>Role</legend>{% for r, text in (("reviewer", "Answers flags for the students they are given. Sees numbers, not names."), ("professor", "Creates exams, chooses reviewers and decides about results."), ("admin", "Manages people. Cannot open exams or recordings.")) %}
+    <label><input type="radio" name="role" value="{{ r }}" {{ "checked" if r == (typed.role or "reviewer") }} required><span><b>{{ r | capitalize }}</b><small>{{ text }}</small></span></label>{% endfor %}</fieldset>
+  <div class="row"><button class="main">{{ "Add and send the email" if can_mail else "Add" }}</button><a class="button" href="/accounts" data-close>Cancel</a></div>
+</form></dialog>

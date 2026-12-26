@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% from "parts.html" import n, who %}{% from "icons.html" import icon %}
+{% block title %}{{ exam.name ~ ": violations" if exam else "This link no longer works" }}{% endblock %}
+{% block style %}{% if exam %}<link rel="stylesheet" href="/static/shared.css">{% endif %}{% endblock %}
+{% block main %} class="{{ "watch" if exam else "ended" }}"{% endblock %}
+{% block content %}
+{% if not exam %}<h1>This link no longer works</h1><p class="soft">It has ended, or the professor stopped sharing. Ask the professor for a new one.</p>
+{% else %}
+{% if preview %}<p class="only">Only you see this line. Below is what people with the link see. <a href="/exams/{{ exam.id }}/results">Back to the results</a></p>{% endif %}
+<header><h1>{{ exam.name }}: violations</h1><span class="soft">{{ exam.created_at.strftime("%-d %B %Y") }}. Decided by {% for p in exam.professors %}{{ who(p.shown, p.removed) }}{{ "" if loop.last else " and " if loop.revindex == 2 else ", " }}{% endfor %}.{% if exam.until %} Closes on {{ exam.until | date }}.{% endif %}</span><span class="pill grey">View only</span><button type="button" id="theme" title="Light, dark, or the same as your computer">{{ icon("theme", 15) }}<span>Theme: <b id="themename">Auto</b></span></button></header>
+{% if students %}<div class="cols">
+  <aside id="list" aria-label="Students with violations"><input type="search" id="q" placeholder="Name, number, app or note" aria-label="Search" autocomplete="off">
+    <div class="meta"><small id="count" role="status">{{ students | length }} of {{ n(total, "student") }}</small><select id="sort" aria-label="Sort"><option value="number">By number</option><option value="name">By name</option><option value="most">Most violations</option></select></div>
+    <ul id="students"></ul></aside>
+  <div class="grip" id="listgrip" role="separator" aria-orientation="vertical" aria-label="Width of the list of students" tabindex="0" title="Drag to change the width. Double-click for the usual width"></div>
+  <div class="content">
+    <div class="title"><button type="button" id="listbutton" class="plain" aria-label="Show or hide the students" title="Show or hide the students" aria-controls="list">{{ icon("panel", 18) }}</button><h2 id="name"></h2><span class="soft" id="sub"></span><span class="legend"><i></i>Confirmed <i class="mark"></i>Marked by a person</span></div>
+    <p id="note" hidden><small>The professor's note</small><span></span></p>
+    <div><div id="strip"></div><div id="axis" aria-hidden="true"></div></div>
+    <div class="split"><div id="its" aria-label="Violations"></div>
+      <div class="grip" id="sidegrip" role="separator" aria-orientation="vertical" aria-label="Size of the recording" tabindex="0" title="Drag to change the size of the recording. Double-click for the usual size"></div>
+      <section class="side" aria-label="Recording"><div id="player"><video id="video" muted playsinline preload="metadata"></video><p id="broken" role="alert" hidden>This part of the recording cannot be played.</p>
+        <div class="bar"><button type="button" id="play" aria-label="Play" title="Play or pause (space)">{{ icon("play", 17) }}{{ icon("pause", 17) }}</button><span id="now">0:00:00</span><div class="seek"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Place in this part of the recording"><div id="ticks" aria-hidden="true"></div></div><select id="speed" aria-label="Speed">{% for x in ("0.5", "1", "1.5", "2", "4", "8") %}<option value="{{ x }}" {{ "selected" if x == "1" }}>{{ x }}×</option>{% endfor %}</select><button type="button" id="full" aria-label="Full screen" title="Full screen (F)">{{ icon("full", 17) }}</button></div></div>
+        <div class="under"><span class="soft" id="of"></span><span class="row"><button type="button" id="before">Previous violation</button><button type="button" id="after">Next violation</button></span></div></section></div>
+  </div>
+</div>
+<script type="application/json" id="data">{{ {"base": base, "students": students} | tojson }}</script>
+{% else %}<p class="card quiet">No violations.</p>{% endif %}
+<footer class="soft">An AI model pointed to these moments or a person saw them. A person confirmed each one, and the professor decided. Please do not pass this link on: it shows students' names and recordings.</footer>
+{% endif %}
+{% endblock %}
+{% block script %}{% if exam and students %}<script src="/static/shared.js" defer></script>{% endif %}{% endblock %}

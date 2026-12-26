@@ -1,0 +1,10 @@
+# Only what the website needs. Everything else, student data above all, stays out of the image.
+*
+!website
+!checker
+website/.venv
+website/.env
+website/mockups
+checker/data
+**/__pycache__
+**/.pytest_cache

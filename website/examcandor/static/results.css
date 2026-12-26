@@ -1,0 +1,28 @@
+/* The professor's results: the students, the recording of one of them, what was found, and the decision */
+main:has(.outcome) { max-width:1240px; }
+.outcome { display:grid; grid-template-columns:220px minmax(0,1fr); gap:24px; align-items:start; } .outcome > section { display:grid; gap:14px; align-content:start; } .outcome > section:first-child { gap:8px; }
+.names { list-style:none; margin:0; padding:2px; display:grid; gap:2px; max-height:calc(100vh - 120px); overflow:auto; } .names a { display:block; padding:9px 12px; border-radius:10px; color:var(--text); text-decoration:none; font-weight:500; } .names a:hover { background:var(--hover); } .names a[aria-current] { background:var(--picked); } .names small { display:block; font-weight:400; }
+.names i { float:right; width:10px; height:10px; margin:6px 0 0 6px; border-radius:50%; border:1.5px solid var(--edge); } .names i.violation { background:var(--bad); border-color:var(--bad); } .names i.no_action { background:var(--ok); border-color:var(--ok); }
+.title { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; min-height:38px; scroll-margin-top:12px; } .title > a { font-size:13px; } .title .walk { margin-left:auto; } .title .saved { color:var(--ok); } .title .warnline { color:var(--warn); }
+
+/* The recording. The line under it is the whole exam, although that is many videos */
+.screen { border-radius:12px; overflow:hidden; background:#000; color:#fff; } .screen video { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; cursor:pointer; } #broken { padding:6px 12px; background:#a32626; }
+.controls { display:flex; align-items:center; gap:10px; padding:4px 10px; font-size:13px; font-variant-numeric:tabular-nums; } .controls button { min-width:36px; min-height:36px; padding:0; border:0; background:none; color:#fff; display:grid; place-items:center; } .controls button:hover { background:#333; } #now { margin-right:auto; }
+#play svg:last-child, .playing #play svg:first-child { display:none; } .playing #play svg:last-child { display:block; }
+.exam { position:relative; height:16px; margin:0 10px 12px; border-radius:4px; background:#4a4a4a; cursor:pointer; } .exam button { position:absolute; top:0; bottom:0; min-width:4px; min-height:0; padding:0; border:0; border-radius:2px; background:#ff6b63; } .exam button.mark { background:#b98af3; }
+.exam i { position:absolute; z-index:1; top:-4px; bottom:-4px; left:0; width:3px; margin-left:-1px; border-radius:2px; background:#fff; pointer-events:none; }
+.screen:fullscreen { display:flex; flex-direction:column; border-radius:0; } .screen:fullscreen video { flex:1; min-height:0; aspect-ratio:auto; }
+
+/* What was found */
+.finds { display:grid; align-content:start; max-height:430px; overflow:auto; } .find { display:grid; gap:6px; padding:12px 0; } .find + .find { border-top:1px solid var(--line); } .find:first-child { padding-top:0; } .find b { font-weight:600; } .find p { font-size:14px; }
+.times { display:flex; flex-wrap:wrap; gap:6px; padding:2px; } .times button { min-height:30px; padding:0 10px; border-radius:99px; font-size:13px; font-weight:500; font-variant-numeric:tabular-nums; } .times button[aria-current=true] { background:var(--picked); border-color:var(--accent); color:var(--link); } .times summary { font-size:13px; padding:4px; }
+.decide { position:sticky; bottom:12px; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--quiet); } .decide .switch { margin:0; border:0; } .decide textarea { flex:1 1 220px; width:auto; field-sizing:content; max-height:150px; resize:none; } .decide > small { flex-basis:100%; }
+
+/* The size of the recording (results.js). Beside it first; then what was found goes below it (.mid); then the list goes too (.big) */
+.see { display:grid; grid-template-columns:var(--rec,minmax(0,1fr)) 14px minmax(200px,var(--rest,250px)); gap:6px; align-items:start; }
+.sizer { align-self:stretch; position:relative; min-height:80px; cursor:ew-resize; touch-action:none; } .sizer::after { content:""; position:absolute; top:50%; left:4px; width:5px; height:56px; margin-top:-28px; border-radius:9px; background:var(--edge); } .sizer:is(:hover, :focus-visible, .held)::after { background:var(--accent); } .sizer:focus-visible { outline:none; } .resizing { cursor:ew-resize; user-select:none; }
+@media (min-width:1051px) {
+  :is(.mid, .big) .see { grid-template-columns:minmax(0,1fr) 14px; margin-right:-20px; } :is(.mid, .big) .finds { grid-column:1; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px 28px; max-height:none; padding-top:10px; } :is(.mid, .big) .find { border:0; padding:0; align-content:start; }
+  .outcome.big { grid-template-columns:minmax(0,1fr); } .big > section:first-child { display:none; } .big > .one { width:100%; max-width:var(--most); margin:0 auto; } main:has(.big) { max-width:none; }
+}
+@media (max-width:1050px) { .outcome, .see { grid-template-columns:minmax(0,1fr); gap:14px; } .names { max-height:220px; } .finds { max-height:none; } .sizer { display:none; } .decide { position:static; } }

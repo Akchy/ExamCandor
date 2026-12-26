@@ -1,0 +1,25 @@
+# Student data. Never in Git, never shared.
+/data/
+/recordings/
+/checker/data/
+*.mp4
+*.m4v
+*.mov
+*.webm
+*.mkv
+*.avi
+
+# Copies and archives
+/archives/
+*.zip
+*.tgz
+
+# Secrets: website/.env is a link to ~/.secrets
+.env
+*.key
+*.pem
+
+.venv/
+.postgres
+__pycache__/
+.pytest_cache/

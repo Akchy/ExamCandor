@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "parts.html" import secret, new_password with context %}{% block title %}Welcome{% endblock %}
+{% block content %}
+<div class="brand"><img src="/static/logo.svg" width="32" height="32" alt="">ExamCandor</div>
+<form method="post" action="/welcome" class="card narrow">
+  <h1>Welcome</h1><p class="soft">Use the one-time code that you were given, then choose your own password.</p>
+  <label>Username <input name="username" value="{{ username or '' }}" autocomplete="username" autocapitalize="none" required autofocus></label>
+  <div><label>One-time code <input name="code" class="codefield" placeholder="XXXX-XXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" pattern="[A-Ha-hJ-Nj-nP-Zp-z2-9]{4}[ \-]?[A-Ha-hJ-Nj-nP-Zp-z2-9]{4}" title="8 letters and numbers, such as K7QF-2MXD" aria-describedby="codehint" required></label><div class="hint" id="codehint" role="status"></div></div>
+  {{ new_password() }}
+  <button class="main">Save and log in</button>
+  <p class="soft">Is the code too old? Ask the administrator for a new one. <a href="/login">Log in with a password</a></p>
+</form>
+{% endblock %}
+{% block script %}<script src="/static/password.js" defer></script><script src="/static/welcome.js" defer></script>{% endblock %}

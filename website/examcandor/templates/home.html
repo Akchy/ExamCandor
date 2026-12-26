@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "parts.html" import bar, n, who %}
+{% block title %}Your reviews{% endblock %}
+{% block content %}
+{% if not cards %}<h1>Your reviews</h1>
+<section class="card quiet empty"><h2 class="large">No exam is assigned to you yet</h2><p class="soft">It appears here as soon as a professor chooses you as a reviewer.</p></section>
+{% else %}
+{% set finished = cards | selectattr("over") | list %}{% set current = cards | rejectattr("over") | list %}{% set left = cards | sum(attribute="left") %}
+<div><h1>Your reviews</h1><p class="soft">{{ n(left, "flag") ~ " to review." if left else "Nothing is waiting for you." }}</p></div>
+<nav class="tabs" aria-label="Which exams"><a href="/" {% if not done %}aria-current="page"{% endif %}>To review {{ current | length }}</a><a href="/?done=1" {% if done %}aria-current="page"{% endif %}>Finished {{ finished | length }}</a></nav>
+<section class="card flush lines">{% set first = current | selectattr("left") | first %}{% for e in (finished if done else current) %}
+<article class="examrow"><div><h2>{% if e.begun %}<a href="{{ e.href }}">{{ e.name }}</a>{% else %}{{ e.name }}{% endif %}</h2><small>{% for p in e.professors %}{{ who(p.shown, p.removed) }}{{ "" if loop.last else " and " if loop.revindex == 2 else ", " }}{% endfor %}, {{ e.created_at.strftime("%-d %B %Y") }}. {{ n(e.students, "student") ~ " for you" if e.students else "No students for you yet" }}</small></div>
+  <div>{% if not e.begun %}<small>The professor is still preparing this exam.</small>{% else %}{{ bar(100 * (e.flags - e.left) / e.flags if e.flags else 100 if e.over else 0, "blue" if not e.over else "green") }}<small>{{ "%d of %s answered" | format(e.flags - e.left, n(e.flags, "flag")) if e.flags else "No flags" if e.over else "No flags yet" }}{% if e.being %}. {{ n(e.being, "student") }} {{ "not checked yet, the check is stopped" if e.stopped else "still being checked" }}{% endif %}</small>{% endif %}</div>
+  <div>{% if e.left %}<a class="button{{ " main" if e is sameas first }}" href="{{ e.href }}">{{ "Continue" if e.left < e.flags else "Start" }}</a>{% elif e.begun and e.students %}<a class="button" href="{{ e.href }}">Look back</a>{% endif %}</div></article>
+{% else %}<div class="examrow"><p class="soft">{{ "No review is finished yet." if done else "No exams here." }}</p></div>{% endfor %}</section>
+{% endif %}
+{% endblock %}

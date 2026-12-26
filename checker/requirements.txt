@@ -1,0 +1,8 @@
+fastapi>=0.110
+uvicorn[standard]>=0.20
+python-multipart>=0.0.20
+pydantic>=2.0
+# Headless build: no GUI/libGL dependency, so it installs cleanly on Linux servers.
+opencv-python-headless>=4.8
+numpy>=1.26
+ollama>=0.6

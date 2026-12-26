@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% from "parts.html" import n, who, initials, person %}{% from "icons.html" import icon %}
+{% block title %}{{ exam.name or "New exam" }}{% endblock %}
+{% block content %}
+{% set ready = exam.files == "ready" %}{% set up = exam.files == "uploading" %}{% set some = students | length %}
+{% set chosen = reviewers | default([]) | selectattr("active") | map(attribute="shown") | join(", ") or "Nobody: you review everything" %}
+{% set arrived_text = n(some, "student") ~ ", " ~ n(videos, "video") ~ ", " ~ (bytes | size) if ready else "Upload not finished, %d%%" | format(100 * arrived.received // ([arrived.bytes, 1] | max)) if up else "Nothing added yet" if exam.files == "none" else "Being deleted" %}
+<div><p><a href="/">Exams</a></p><h1 id="examtitle">{{ exam.name or "New exam" }}</h1></div>
+<p class="error" id="stepsays" role="alert" hidden></p>
+<div class="steps"><div class="stack side"><div class="steplist" role="tablist" aria-label="Steps" aria-orientation="vertical">
+{% for id, name, text, done in (("recordings", "Name and recordings", arrived_text, ready), ("allowed", "What is allowed", exam | allowed, exam.choices is none or exam.own_words != "" or exam.choices != usual), ("reviewers", "Reviewers", chosen, reviewers | default([]) | length > 0), ("start", "Look it over and start", "", false)) %}
+{% if exam.id or loop.first %}<a role="tab" href="#{{ id }}" id="tab-{{ id }}" aria-controls="{{ id }}"><i aria-hidden="true" data-n="{{ loop.index }}" class="{{ "done" if done }}">{% if done %}{{ icon("check", 15) }}{% else %}{{ loop.index }}{% endif %}</i><span>{{ name }}<small {% if loop.first %}data-up{% endif %}>{{ text }}</small></span></a>
+{% else %}<div class="locked"><i aria-hidden="true">{{ loop.index }}</i><span>{{ name }}</span></div>{% endif %}{% endfor %}</div>
+{% if exam.id %}<p id="deletelink"><a href="/exams/{{ exam.id }}/delete" data-box>Delete this exam…</a></p>{% endif %}</div>
+<div class="stepbody">
+
+<div class="tab" id="recordings" role="tabpanel" aria-label="Name and recordings"><h2 class="large">Name and recordings</h2>
+<form method="post" action="{{ "/exams/%s/name" | format(exam.id) if exam.id else "/exams" }}" class="stack" id="first" data-step="allowed">
+  <button class="hide" tabindex="-1" aria-hidden="true">Next</button>{# the one that Enter presses, not a folder's #}
+  <label>Name of the exam<input name="name" value="{{ exam.name }}" maxlength="100" placeholder="Example: Computer Networks, final" autocomplete="off" required {{ "autofocus" if not exam.id }}></label>
+  {% if not exam.id and earlier %}<label>Start with the settings of<select name="like"><option value="">The usual rules, no reviewers</option>{% for e in earlier %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select><small>What is allowed, and the reviewers. You can still change both.</small></label>{% endif %}
+</form>
+<section id="upload" data-exam="{{ exam.id }}" class="stack">
+{% if ready %}<div class="card quiet"><p><b>{{ arrived_text }}</b></p>{% if exam.source %}<p class="saved">This exam uses the folder “{{ exam.source }}”.</p><p class="soft">The videos stay where they are.{% if exam.others %} {% for p in exam.others %}{{ who(p.shown, p.removed) }}{{ "" if loop.last else " and " if loop.revindex == 2 else ", " }}{% endfor %} {{ "is also a professor" if exam.others | length == 1 else "are also professors" }} of this exam, and {{ "sees" if exam.others | length == 1 else "see" }} it too.{% endif %}</p>{% else %}<p class="saved">All recordings have arrived.</p>{% endif %}
+  {% set without = students | rejectattr("videos") | list %}{% if without %}<p class="error">{{ n(without | length, "student") }} without videos: {{ without[:10] | map(attribute="name") | join(", ") }}</p>{% endif %}</div>
+{% elif exam.files in ("none", "uploading") %}
+{% if not up %}<div class="stack" id="onserver">{% include "folders.html" %}
+  <p class="soft">Check that the numbers are right before you choose. Each exam is one folder, with one folder per student in it.</p></div>
+  <details id="fromhere"><summary>Upload from this computer instead</summary>{% endif %}
+  <div class="drop" id="chooser">{{ icon("folder", 28) }}
+    {% if up %}<b>Carry on uploading</b><p class="soft">{{ arrived.done }} of {{ arrived.videos }} videos have arrived, {{ arrived.received | size }} of {{ arrived.bytes | size }}. Choose the same folder again to carry on.</p>
+    {% else %}<b>Choose the exam's folder</b><p class="soft">For a small exam. It must hold one folder per student, with that student's videos in it. Your browser may ask whether to upload all of them.</p>
+<pre class="tree" aria-hidden="true">Exam/
+  Student 1/  part1.mp4  part2.mp4
+  Student 2/  part1.mp4</pre>{% endif %}
+    <label class="button" for="folder">Choose a folder</label><input type="file" id="folder" class="hide" webkitdirectory multiple aria-label="The exam's folder">
+    </div>{% if not up %}</details>{% endif %}
+  <div class="card quiet" id="files" hidden><p><b id="found"></b></p><p id="loose" class="warnline"></p><progress id="bar" max="1" value="0" hidden aria-label="Upload"></progress><p id="message" role="status"></p>
+    <p class="soft" id="keepopen" hidden>You can go on with the next steps meanwhile. Keep this page open and the computer awake until it is finished. If it breaks off, come back here and choose the folder again: it carries on where it stopped.</p>
+    <div class="row"><button type="button" id="send" class="main" hidden>{{ "Carry on" if up else "Upload" }}</button><label class="button" id="another" for="folder">Choose another folder</label></div></div>
+  {% if up %}<form method="post" action="/exams/{{ exam.id }}/upload/cancel"><button id="cancel" class="bad">Cancel and remove what has arrived</button></form>{% endif %}
+{% else %}<div class="card quiet"><p>The recordings are being deleted.</p><form method="post" action="/exams/{{ exam.id }}/finish"><button>Finish it now</button></form></div>{% endif %}
+</section>
+<div class="row"><button form="first" id="firstnext">Next: what is allowed</button></div></div>
+
+{% if exam.id %}
+<div class="tab" id="allowed" role="tabpanel" aria-labelledby="tab-allowed"><div><h2 class="large">What may students use in this exam?</h2><p class="soft">The AI model flags what you do not allow. A person still answers every flag.</p></div>
+<form method="post" action="/exams/{{ exam.id }}/allowed" class="stack" data-step="reviewers">{% include "allowed.html" %}<div class="row"><button class="main">Next: reviewers</button></div></form>
+{% include "rules.html" %}</div>
+
+<div class="tab" id="reviewers" role="tabpanel" aria-labelledby="tab-reviewers"><div><h2 class="large">Who reviews?</h2><p class="soft">Students are shared equally among the people you choose. They see numbers, not names. Choose nobody to review everything yourself.</p></div>
+<form method="post" action="/exams/{{ exam.id }}/reviewers" class="stack" data-step="start">{% include "picker.html" %}<p class="soft">You can change this later too.</p><div class="row"><button class="main">Next: look it over</button></div></form></div>
+
+<div class="tab" id="start" role="tabpanel" aria-labelledby="tab-start"><h2 class="large">Look it over and start</h2>
+<section class="card"><div class="sum">{% for name, text, id in (("Name", exam.name, "recordings"), ("Recordings", arrived_text, "recordings"), ("What is allowed", exam | allowed, "allowed"), ("Reviewers", chosen, "reviewers")) %}
+  <div><span>{{ name }}</span><span {% if name == "Recordings" %}data-up{% endif %}>{{ text }}</span><a href="#{{ id }}" aria-label="Change: {{ name }}">Change</a></div>{% endfor %}</div>
+  <p>{% if ready %}The check takes {{ videos | estimate }}. You can close this page: the server goes on by itself.{% elif up %}The check takes {{ videos | estimate }}. Keep this page open until the upload is finished. After that the server goes on by itself.{% else %}Add the recordings first.{% endif %}</p>
+  {% if up and exam.checking %}<p class="saved" role="status">The check starts by itself when the upload is finished.</p>{% endif %}
+  <form method="post" action="/exams/{{ exam.id }}/check" class="row" data-step="start">{% if up and exam.checking %}<button name="what" value="stop">Do not start by itself</button>{% else %}<button name="what" value="start" class="main" {{ "disabled" if not (ready or up) }}>{{ "Start when the upload is finished" if up else "Start checking" }}</button>{% endif %}</form></section></div>
+{% endif %}
+</div></div>
+{% if box %}{% include box %}{% endif %}
+{% endblock %}
+{% block script %}<script src="/static/exam.js" defer></script><script src="/static/steps.js" defer></script><script src="/static/upload.js" defer></script><script src="/static/folders.js" defer></script>{% endblock %}

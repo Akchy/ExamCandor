@@ -1,0 +1,7 @@
+<dialog open aria-labelledby="boxtitle"><form method="post" action="/exams/{{ exam.id }}/delete" class="inside" data-typed="{{ exam.name }}">
+  <header><div><h2 class="large" id="boxtitle">Delete this exam?</h2></div><a class="plain" href="/exams/{{ exam.id }}/setup" data-close aria-label="Close">{{ icon("close") }}</a></header>
+  {% if exam.others %}<p class="warnline"><b>{% for p in exam.others %}{{ p.shown }}{{ "" if loop.last else " and " if loop.revindex == 2 else ", " }}{% endfor %} {{ "is also a professor of this exam and will lose it too" if exam.others | length == 1 else "are also professors of this exam and will lose it too" }}.</b></p>{% endif %}
+  <p>You and the reviewers can no longer open it, checking stops, and shared links stop working. The video recordings are not touched. You have 5 seconds to undo it. After that, only the admin can give it back or remove it for good.</p>
+  <label><span>Type <b>{{ exam.name }}</b> to confirm</span><input name="name" autocomplete="off" required autofocus></label>
+  <div class="row"><button class="bad">Delete the exam</button><a class="button" href="/exams/{{ exam.id }}/setup" data-close>Cancel</a></div>
+</form></dialog>
