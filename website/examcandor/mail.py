@@ -46,6 +46,14 @@ def from_env(env) -> Mail | None:
     return m
 
 
+def demo_address(env) -> str:
+    """Where "Ask for a demo" on the public first page writes to, from the setting DEMO_EMAIL. Empty: the page has no such button."""
+    address = (env.get("DEMO_EMAIL") or "").strip().lower()
+    if address and not re.fullmatch(ADDRESS, address):
+        raise SystemExit("DEMO_EMAIL must be an email address.")
+    return address
+
+
 def with_code(person: dict, code: str, by: str, site: str, days: int) -> EmailMessage:
     """person: full_name, email, username, role and last_login"""
     new = not person["last_login"]

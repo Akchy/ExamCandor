@@ -119,6 +119,16 @@ SMTP_SECURITY=starttls   # may be left out. Or tls (often port 465), or none for
 
 The link in the email is the first address in `ORIGINS`. While that is `localhost`, it works only on this computer.
 
+## The public first page
+
+Visitors who are not logged in see it at `/`: `templates/front.html` with `static/front.css` and `static/front.js`. Everything on it is made up,
+except the measured time (`docs/results.md`). "Ask for a demo" opens an email to the address in `DEMO_EMAIL`, in the same `.env` as above.
+Without that setting the page shows "Log in" instead.
+
+```
+DEMO_EMAIL=demo@example.edu
+```
+
 ## Commands
 
 **Start everything by itself.** The first time, stop a website that runs in a terminal with Ctrl+C.

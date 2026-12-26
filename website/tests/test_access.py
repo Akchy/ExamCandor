@@ -30,7 +30,7 @@ def test_every_address_needs_a_login(app, visitor):
             assert method == "GET" and visitor().get(path, params={"t": 1}).status_code == 404
             secret += 1
             continue
-        if path in ("/login", "/welcome"):
+        if path in ("/", "/login", "/welcome"):   # "/" is the public first page. See test_front.py
             continue
         res = visitor().request(method, path)
         assert res.status_code == 401 or (res.status_code, res.headers.get("location")) == (303, "/login"), (method, path)
@@ -81,7 +81,7 @@ def test_a_disabled_account_stops_at_once(person, visitor):
     admin, prof = person("boss", "admin"), person("prof", "professor")
     assert prof.get("/").status_code == 200
     admin.post(f"/accounts/{prof.uid}/disable")
-    assert prof.get("/").headers["location"] == "/login"
+    assert prof.get("/password").headers["location"] == "/login"
     assert visitor().post("/login", data={"username": "prof", "password": GOOD}).status_code == 400
     admin.post(f"/accounts/{prof.uid}/enable")
     assert visitor().post("/login", data={"username": "prof", "password": GOOD}).status_code == 303
@@ -91,7 +91,7 @@ def test_a_disabled_account_stops_at_once(person, visitor):
 def test_a_reset_ends_sessions_and_the_new_password_works(person, visitor):
     admin, prof = person("boss", "admin"), person("prof", "professor")
     text = admin.post(f"/accounts/{prof.uid}/reset").text
-    assert prof.get("/").headers["location"] == "/login"
+    assert prof.get("/password").headers["location"] == "/login"
     first = re.search(r"<code>(.+?)</code>", text)[1]
     assert visitor().post("/login", data={"username": "PROF", "password": first}).status_code == 303
 
@@ -116,11 +116,11 @@ def test_sessions_end(person, pool):
     with pool.connection() as c:
         assert cookie not in str(c.execute("SELECT * FROM sessions").fetchall())
         c.execute("UPDATE sessions SET expires_at = now()")
-    assert prof.get("/").headers["location"] == "/login"
+    assert prof.get("/password").headers["location"] == "/login"
     prof = person("prof2", "professor")
     cookie = prof.cookies["__Host-examcandor_session"]
     prof.post("/logout")
-    assert prof.get("/", headers={"Cookie": f"__Host-examcandor_session={cookie}"}).headers["location"] == "/login"
+    assert prof.get("/password", headers={"Cookie": f"__Host-examcandor_session={cookie}"}).headers["location"] == "/login"
 
 
 def test_other_websites_cannot_change_anything(person, app):

@@ -39,7 +39,7 @@ def test_the_username_must_be_typed(setup, pool):
 
 def test_a_removed_person_is_out_and_in_the_other_list(setup, visitor):
     remove(setup.admin, setup.rev, "rev")
-    assert setup.rev.get("/").headers["location"] == "/login"
+    assert setup.rev.get("/password").headers["location"] == "/login"
     assert visitor().post("/login", data={"username": "rev", "password": GOOD}).status_code == 400
     people, gone = lists(setup.admin)
     assert setup.rev.uid not in people and setup.rev.uid in gone and setup.other.uid in people and setup.other.uid not in gone
