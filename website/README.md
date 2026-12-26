@@ -1,7 +1,7 @@
 # ExamCandor: the website
 
 It began as a copy of the first website, `web/`, with the improved design of 17 December 2026 (second page of
-https://claude.ai/artifact/2heiMT2mcym6bo7sFTpTdY). `web/` was deleted on 25 December; it is in Git before that. The address is port 8400 and
+https://claude.ai/artifact/2heiMT2mcym6bo7sFTpTdY). `web/` was deleted on 25 December. The address is port 8400 and
 the data is in `../data/`, the recordings in `../recordings/`. It also needs `../checker` (the checking method). Run everything from this folder.
 
 ## What it does

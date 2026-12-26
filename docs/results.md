@@ -1,6 +1,6 @@
 # Results so far
 
-The new method (`examlens2/`) and the scripts that measured these numbers were deleted on 26 December 2026. They are in Git at commit `10701a1`.
+The new method (`examlens2/`) and the scripts that measured these numbers were deleted on 26 December 2026.
 
 Limits for passing: at most 5 of 50 known moments missed, and at most 19 false alarms. **No version meets both.**
 

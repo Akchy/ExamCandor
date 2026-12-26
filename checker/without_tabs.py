@@ -5,7 +5,7 @@
 The name list flags a frame at once when a listed name is in a window title, a tab or a URL. A tab in the
 background is fine (the user), so a frame stays flagged only if the name was also in a window title or URL, or
 the judging model flagged it. No model is called. The first folder is only read. The copy has what
-the review site full-site/ (deleted, in Git) needs and uses the same student codes. Prints counts only.
+the review site full-site/ (deleted) needs and uses the same student codes. Prints counts only.
 """
 
 import json
