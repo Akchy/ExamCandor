@@ -20,7 +20,8 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
 - **Confirm, Dismiss, or Not sure.** Not sure goes to the professor. The answer is kept with every moment of the flag, so old
   answers survive if the grouping changes. If checking again finds new pictures, the flag is asked again.
 - **How often the check looks at the screen** (`exams.every`, `templates/every.html`): one picture every 5, 10, 15 or 20 seconds, chosen in the last
-  step of a new exam and fixed once the check has begun. A second slider compares numbers of students and changes nothing. The numbers are in
+  step of a new exam and fixed once the check has begun. The times are for the exam's own recordings. A button opens a second
+  slider that compares other numbers of students and changes nothing. The page also names the most thorough choice within 15 hours (`checking.LIMIT`). The numbers are in
   `checking.EVERY`, calculated and not measured: see "How often to look" in `docs/results.md`.
 - **What is allowed is a choice per kind of app** (`examcandor/choices.py`). The rules for the AI model and the list of names that
   are always a violation are written from it. Flags of an allowed kind are hidden at once, and come back if that changes.

@@ -13,7 +13,8 @@ A_MINUTE = 5.2  # videos checked per minute on two GPUs, from the full run of De
 # One picture every this many seconds: how much of the time that takes, and the percentage of the flags that still have a picture, both against
 # one every 5. Calculated from the pictures and flags of the full run of 26-27 December 2026, not measured. See "How often to look" in docs/results.md.
 EVERY = {5: (1, 100), 10: (0.64, 67), 15: (0.48, 50), 20: (0.40, 42)}
-A_STUDENT = 15.5 / 183  # hours, from the same run, with about 2 hours of recording for each student
+A_STUDENT = 4795 / 183  # videos, in the same run: about 2 hours of recording
+LIMIT = 15  # hours: the goal for one exam (the user)
 STUDENTS = (50, 75, 100, 150, 200, 250, 300)  # what the professor can compare
 LOST = "3 minutes"  # a worker that has been silent this long is gone
 
@@ -83,14 +84,24 @@ def _hours(h: float) -> str:
     return f"{h:.0f}" if h >= 10 else f"{half // 2 or ''}{'½' if half % 2 else ''}"
 
 
-def compare() -> dict:
-    """What the two sliders show: {seconds: {kept: % of the flags, hours: {students: how long}}}"""
-    return {s: {"kept": kept, "hours": {n: _hours(n * A_STUDENT * share) for n in STUDENTS}} for s, (share, kept) in EVERY.items()}
+def _minutes(videos: float, every: int) -> float:
+    return videos / A_MINUTE * EVERY[every][0] + 5  # the model needs a moment to start
 
 
-def estimate(videos: int, every: int = 5) -> str:
-    minutes = videos / A_MINUTE * EVERY[every][0] + 5  # the model needs a moment to start
+def estimate(videos: float, every: int = 5) -> str:
+    minutes = _minutes(videos, every)
     return f"about {_hours(minutes / 60)} hours" if minutes >= 150 else "about 1 to 2 hours" if minutes >= 70 else f"about {max(10, round(minutes, -1)):.0f} minutes"
+
+
+def _choices(videos: float) -> dict:
+    """takes: {seconds: how long}. fits: the most thorough choice that takes at most LIMIT hours, rounded as people see them"""
+    return {"takes": {s: estimate(videos, s) for s in EVERY}, "fits": next((s for s in EVERY if round(_minutes(videos, s) / 60) <= LIMIT), None)}
+
+
+def compare(videos: int) -> dict:
+    """What the sliders of a new exam show. exam: for its own videos, if it has any. students: for other numbers of students"""
+    return {"kept": {s: kept for s, (_, kept) in EVERY.items()}, "limit": LIMIT, "exam": _choices(videos) if videos else None,
+            "students": {n: _choices(n * A_STUDENT) for n in STUDENTS}}
 
 
 def busy(c, exam_id: str) -> bool:

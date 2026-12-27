@@ -124,7 +124,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
     pages.env.filters.update(size=size, day=day, date=date)
     pages.env.globals["shortest"] = accounts.SHORTEST
     pages.env.filters.update(estimate=checking.estimate, allowed=choices.said)
-    pages.env.globals.update(is_reviewed=home.reviewed, groups=choices.GROUPS, words=choices.WORDS, usual=choices.USUAL, compare=checking.compare(), sizes=checking.STUDENTS)
+    pages.env.globals.update(is_reviewed=home.reviewed, groups=choices.GROUPS, words=choices.WORDS, usual=choices.USUAL, compare=checking.compare, sizes=checking.STUDENTS)
     hosts = {urlsplit(o).netloc for o in origins}
     https = all(o.startswith("https:") for o in origins)
     # With __Host- the browser does not let another website under the same domain set the session.

@@ -1,13 +1,14 @@
 {# How often the check looks at the screen, with about how long it takes. The numbers are made in checking.compare. every.js shows them. #}
-{% set takes = {} %}{% for s in compare %}{% set _ = takes.update({s: videos | estimate(s)}) %}{% endfor %}
-<section class="card" id="often" data-exam="{{ exam.id }}" data-compare="{{ compare | tojson | forceescape }}" data-takes="{{ takes | tojson | forceescape }}">
+<section class="card" id="often" data-exam="{{ exam.id }}" data-compare="{{ compare(videos) | tojson | forceescape }}" data-counted="{{ n(students | length, "student") }}, {{ n(videos, "video") }}">
   <div><h2>How often should the check look at the screen?</h2>
   <p class="soft">It takes one picture of each student's screen every few seconds. Fewer pictures are faster, but short moments are missed more often.</p></div>
   <div class="range"><label for="seconds"><span>One picture every</span><output for="seconds"><span class="seconds">{{ exam.every }}</span> seconds</output></label>
     <input type="range" id="seconds" name="every" form="startform" min="5" max="20" step="5" value="{{ exam.every }}" autocomplete="off" {{ "disabled" if exam.checking }}><div class="marks" id="secondmarks" aria-hidden="true"></div></div>
-  <div class="range"><label for="howmany"><span>Number of students <small>(only for the estimate)</small></span><output for="howmany" id="howmanyis"></output></label>
+  <div class="range" id="others" hidden><label for="howmany"><span>Number of students <small>(only to compare, this exam stays as it is)</small></span><output for="howmany" id="howmanyis"></output></label>
     <input type="range" id="howmany" min="0" max="{{ sizes | length - 1 }}" step="1" data-students="{{ students | length or 100 }}" autocomplete="off"><div class="marks low" id="howmanymarks" aria-hidden="true"></div></div>
-  <div class="card quiet answer" role="status"><span class="soft" id="comparing"></span><b id="about"></b><span id="kept"></span></div>
+  <div><button type="button" id="comparebutton" aria-expanded="false" aria-controls="others">Compare other numbers of students</button></div>
+  <div class="card quiet answer" role="status"><span class="soft" id="about"></span><b id="takes"></b><span id="kept"></span></div>
+  <p id="fits"></p>
   <p class="soft"><b>Note:</b> these times are an approximate guess. They come from one full run (183 students, about 2 hours of recording each, one picture every 5 seconds: 15.5 hours). The times for 10, 15 and 20 seconds are calculated from it, not measured. Longer recordings, or other exams being checked at the same time, take longer.</p>
   {% if exam.checking %}<p class="soft">The check is set to start, so this is fixed. To change it, press “Do not start by itself” first.</p>{% endif %}
 </section>

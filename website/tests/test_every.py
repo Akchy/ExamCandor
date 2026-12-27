@@ -9,6 +9,7 @@ import pytest
 from examcandor import checking, flags, importer, recordings, review
 from examcandor.accounts import Problem
 from examcandor.worker import Worker
+from test_access import new_exam
 from test_checking import MOMENT, Method, check
 from test_recordings import add, at_once, rows  # noqa: F401
 
@@ -63,20 +64,33 @@ def test_only_its_professor_may_choose(person, data, pool):
 
 
 def test_the_estimates():
-    c = checking.compare()
-    assert list(c) == [5, 10, 15, 20] and all(list(x["hours"]) == [50, 75, 100, 150, 200, 250, 300] for x in c.values())
-    assert [c[s]["hours"][200] for s in c] == ["17", "11", "8", "7"] and [c[s]["hours"][50] for s in c] == ["4", "2½", "2", "1½"]
-    assert checking.estimate(4795) == "about 15 hours"  # the full run took 15.5
-    assert checking.estimate(4795, 10) == "about 10 hours" and checking.estimate(10, 20) == "about 10 minutes"
+    c = checking.compare(4795)
+    assert list(c["students"]) == [50, 75, 100, 150, 200, 250, 300] and c["kept"] == {5: 100, 10: 67, 15: 50, 20: 42}
+    assert c["students"][200] == {"takes": {5: "about 17 hours", 10: "about 11 hours", 15: "about 8 hours", 20: "about 7 hours"}, "fits": 10}
+    assert [x["fits"] for x in c["students"].values()] == [5, 5, 5, 5, 10, 10, 15]
+    assert c["exam"]["takes"][5] == "about 15 hours" and c["exam"]["fits"] == 5  # the full run took 15.5. What is said fits what is shown
+    assert checking.compare(40)["exam"] == {"takes": dict.fromkeys(checking.EVERY, "about 10 minutes"), "fits": 5}
+    assert checking.compare(0)["exam"] is None and checking.compare(20_000)["exam"]["fits"] is None
 
 
-def test_the_page_has_the_sliders_and_the_note(person, data):
+def sent(text):
+    return json.loads(html.unescape(re.search(r'data-compare="([^"]*)"', text)[1]))
+
+
+def test_the_page_counts_the_recordings(person, data):
     prof = person("prof", "professor")
     text = prof.get(f"{add(prof, data)}/setup").text
-    assert "approximate guess" in text and 'type="range" id="seconds"' in text and 'id="howmany"' in text and "/static/every.js" in text
-    sent = json.loads(html.unescape(re.search(r'data-compare="([^"]*)"', text)[1]))
-    assert sent["10"]["kept"] == 67 and sent["5"]["hours"]["100"] == "8½"
-    assert set(json.loads(html.unescape(re.search(r'data-takes="([^"]*)"', text)[1]))) == {"5", "10", "15", "20"}
+    assert "approximate guess" in text and 'type="range" id="seconds"' in text and "/static/every.js" in text and "uggested" not in text
+    assert 'data-counted="3 students, 6 videos"' in text and re.search(r'id="others" hidden', text)
+    assert sent(text)["exam"]["takes"]["5"] == "about 10 minutes" and sent(text)["students"]["100"]["takes"]["5"] == "about 8½ hours"
+
+
+def test_without_recordings_only_other_numbers_have_a_time(person):
+    prof = person("prof", "professor")
+    exam = new_exam(prof)
+    text = prof.get(f"{exam}/setup").text
+    assert sent(text)["exam"] is None and sent(text)["students"]["50"]["fits"] == 5 and "Add the recordings first." in text
+    assert prof.post(f"{exam}/every", data={"every": 10}).status_code == 204
 
 
 @pytest.mark.parametrize("seconds", [5, 10, 15, 20])
