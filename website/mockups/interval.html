@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<!-- Mockup: the professor chooses how often a picture is taken, and sees about how long the check takes. Open it from the disk. Made-up exam. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup: one picture every … · ExamCandor</title>
+<link rel="stylesheet" href="../examcandor/static/style.css">
+<style>
+.ranges { display:grid; gap:28px; }
+.range { display:grid; gap:8px; } .range > label { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; font-weight:500; }
+.range output { font-weight:600; font-variant-numeric:tabular-nums; }
+.range input { width:100%; height:28px; margin:0; accent-color:var(--accent); cursor:pointer; }
+.marks { position:relative; height:44px; margin:0 8px; } .marks.low { height:24px; }
+.marks button { position:absolute; top:0; transform:translateX(-50%); display:grid; gap:0; min-height:24px; padding:0 4px; border:0; background:none; color:var(--soft); font-size:13px; font-weight:400; line-height:1.5; white-space:nowrap; text-align:center; }
+.marks button:first-child { transform:none; left:-8px !important; text-align:left; padding-left:0; } .marks button:last-child { transform:none; left:auto !important; right:-8px; text-align:right; padding-right:0; }
+.marks button.on { color:var(--text); font-weight:600; }
+.answer { display:grid; gap:4px; padding:16px 18px; border-radius:12px; background:var(--quiet); border:1px solid var(--line); } .answer b { font-size:28px; line-height:1.3; font-weight:600; letter-spacing:-.02em; }
+</style>
+</head>
+<body class="app">
+<nav id="menu" aria-label="Main"><div class="top"><a class="brand" href="#start"><img src="../examcandor/static/logo.svg" width="24" height="24" alt="">ExamCandor</a></div>
+  <a class="item new" href="#start"><span>New exam</span></a><a class="item" href="#start"><span>Exams</span></a></nav>
+<main>
+<div><p><a href="#start">Exams</a></p><h1>Computer Networks, final</h1></div>
+<div class="steps"><div class="side"><div class="steplist">
+  <a href="#start"><i class="done">✓</i><span>Name and recordings<small>120 students, 3,144 videos, 46 GB</small></span></a>
+  <a href="#start"><i class="done">✓</i><span>What is allowed<small>The usual rules</small></span></a>
+  <a href="#start"><i class="done">✓</i><span>Reviewers<small>Nobody: you review everything</small></span></a>
+  <a href="#start" aria-selected="true"><i>4</i><span>Look it over and start</span></a></div></div>
+<div class="stepbody"><div class="tab" id="start"><h2 class="large">Look it over and start</h2>
+
+<section class="card" aria-labelledby="often"><div><h2 id="often">How often should the check look at the screen?</h2>
+  <p class="soft">It takes one picture of each student's screen every few seconds. Fewer pictures are faster, but short moments are missed more often.</p></div>
+  <div class="ranges">
+    <div class="range"><label for="seconds"><span>One picture every</span><output id="secondsis" for="seconds"></output></label><input type="range" id="seconds" min="0" max="3" step="1" value="0"><div class="marks" id="secondmarks"></div></div>
+    <div class="range"><label for="students"><span>Number of students <small>(only for the estimate)</small></span><output id="studentsis" for="students"></output></label><input type="range" id="students" min="0" max="6" step="1" value="2"><div class="marks low" id="studentmarks"></div></div>
+  </div>
+  <div class="answer" role="status"><span id="for" class="soft"></span><b id="time"></b><span id="kept"></span></div>
+  <p class="soft"><b>Note:</b> these times are an approximate guess. They come from one full run (183 students, about 2 hours of recording each, one picture every 5 seconds: 15.5 hours). The times for 10, 15 and 20 seconds are calculated from it, not measured. Longer recordings, or other exams being checked at the same time, take longer.</p>
+</section>
+
+<section class="card"><div class="sum">
+  <div><span>Name</span><span>Computer Networks, final</span><a href="#start">Change</a></div>
+  <div><span>Recordings</span><span>120 students, 3,144 videos, 46 GB</span><a href="#start">Change</a></div>
+  <div><span>What is allowed</span><span>The usual rules</span><a href="#start">Change</a></div>
+  <div><span>Reviewers</span><span>Nobody: you review everything</span><a href="#start">Change</a></div>
+  <div><span>Pictures</span><span id="pictures"></span><a href="#often">Change</a></div></div>
+  <p id="thisexam"></p>
+  <div class="row"><button type="button" class="main">Start checking</button></div></section>
+</div></div></div>
+</main>
+<script>
+"use strict";
+// From the full run of 26-27 December 2026 (docs/full-run-2.md): 15.5 hours, 183 students, 4,795 videos.
+const RUN = { hours: 15.5, students: 183, videos: 4795 };
+// time: share of the 5-second run's time. kept: share of its flags with a picture left at this interval. Both calculated from its saved results.
+const SECONDS = [{ s: 5, time: 1, kept: "" }, { s: 10, time: .64, kept: "about 67%" }, { s: 15, time: .48, kept: "about 50%" }, { s: 20, time: .40, kept: "about 42%" }];
+const STUDENTS = [50, 75, 100, 150, 200, 250, 300], EXAM = { students: 120, videos: 3144 };
+const $ = id => document.getElementById(id);
+const round = h => h >= 10 ? Math.round(h) : Math.round(h * 2) / 2;
+const say = h => `${String(round(h)).replace(".5", "½").replace(/^0½/, "½")} h`;
+const long = h => `about ${say(h).replace(" h", " hours")}`;
+
+function marks(box, input, words) {
+  box.replaceChildren(...words.map((_, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.tabIndex = -1; b.style.left = `${100 * i / (words.length - 1)}%`;
+    b.onclick = () => { input.value = i; show(); };
+    return b;
+  }));
+}
+function write(box, input, words) {
+  [...box.children].forEach((b, i) => {
+    b.replaceChildren(...words[i].map(w => Object.assign(document.createElement("span"), { textContent: w })));
+    b.classList.toggle("on", i === Number(input.value));
+  });
+}
+function show() {
+  const pick = SECONDS[$("seconds").value], n = STUDENTS[$("students").value];
+  const hours = o => RUN.hours * n / RUN.students * o.time;
+  $("secondsis").textContent = `${pick.s} seconds`; $("studentsis").textContent = n;
+  $("seconds").setAttribute("aria-valuetext", `${pick.s} seconds, ${long(hours(pick))}`); $("students").setAttribute("aria-valuetext", `${n} students`);
+  write($("secondmarks"), $("seconds"), SECONDS.map(o => [`${o.s} s`, `≈ ${say(hours(o))}`]));
+  write($("studentmarks"), $("students"), STUDENTS.map(s => [String(s)]));
+  $("for").textContent = `${n} students, one picture every ${pick.s} seconds`;
+  $("time").textContent = long(hours(pick)).replace(/^a/, "A");
+  $("kept").textContent = pick.kept ? `Finds less: ${pick.kept} of the flags raised at 5 seconds would still be found.` : "The most thorough choice, and the one used until now.";
+  $("pictures").textContent = `One every ${pick.s} seconds`;
+  $("thisexam").textContent = `This exam has ${EXAM.students} students. The check takes ${long(RUN.hours * EXAM.videos / RUN.videos * pick.time)}, an approximate guess. You can close this page: the server goes on by itself.`;
+}
+marks($("secondmarks"), $("seconds"), SECONDS); marks($("studentmarks"), $("students"), STUDENTS);
+$("seconds").oninput = $("students").oninput = show;
+show();
+</script>
+</body>
+</html>

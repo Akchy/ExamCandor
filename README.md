@@ -9,6 +9,7 @@ every flag. **The tool never decides that a student cheated.**
 |---|---|
 | `docs/server-setup.md` | **The current setup:** the server, the model, running an exam, reviewing flags, cleaning up |
 | `docs/results.md` | What was tested, how good and how fast it is, and why there are many flags |
+| `docs/full-run-2.md` | The second full run (26-27 December): its flags, and where the result files are |
 | `website/README.md` | Running the website |
 | `CLAUDE.md` | Rules and decisions for Claude Code, loaded automatically |
 | `docs/superpowers/` | The design, and the plans for phase 1 (finished) and phase 2 (the website) |

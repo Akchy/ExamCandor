@@ -112,6 +112,8 @@ about 8,000 and the new method about 4,000, a rough estimate from 30 videos.
 the flags removed, the model had also reported seeing a chat, AI or document tool, so a few real moments may be among them.
 They are still in the original results.
 
+**Run again on 26-27 December** with the same model and the newer tab rule: 5,045 flags in 15.5 hours. See `full-run-2.md`.
+
 ## Speed for several users
 
 The fixed copy with the 35B on vLLM, without the clip check. Hours are for one exam of 400 hours:
