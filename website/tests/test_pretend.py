@@ -41,7 +41,7 @@ def test_flags_say_that_they_are_made_up(person, data, pool, film, monkeypatch):
 
 def test_it_gives_the_same_answer_again_stops_when_told_and_refuses_what_is_no_video(film, monkeypatch):
     monkeypatch.setattr(pretend, "FLAGGED", 1)
-    look = lambda stopped=lambda: False: pretend.Pretend().check(film, film.parent, "", "", stopped, 1)  # noqa: E731
+    look = lambda stopped=lambda: False: pretend.Pretend().check(film, film.parent, "", "", 5, stopped, 1)  # noqa: E731
     with pytest.raises(Stopped):
         look(lambda: True)
     monkeypatch.setattr(pretend, "SECONDS", (0, 0))

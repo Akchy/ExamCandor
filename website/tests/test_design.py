@@ -40,7 +40,7 @@ def test_pictures_are_made_in_advance(setup, data, pool, monkeypatch):
     assert pictures.all_of(pool, files) == 3 and sorted(made) == sorted([(setup.v1, 10), (setup.v1, 295), (setup.v3, 5)])
     made.clear()
     its = [{"video_id": "v", "t": t, "tag": tag, "severity": "violation", "rule": "", "explanation": "", "evidence": []} for t, tag in ((5, "email"), (10, "email"), (10, "gemini"), (60, "email"))]
-    pictures.ahead(files, {"id": "e", "source": None, "blocked": "", "choices": None}, {"id": "v", "suffix": ".mp4", "duration": 300}, its)
+    pictures.ahead(files, {"id": "e", "source": None, "blocked": "", "choices": None, "every": 5}, {"id": "v", "suffix": ".mp4", "duration": 300}, its)
     assert sorted(made) == [("v", 5), ("v", 10), ("v", 60)]
 
 

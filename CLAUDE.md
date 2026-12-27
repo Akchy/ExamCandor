@@ -63,6 +63,8 @@ user's rules and decisions here.
   The same day the user had it changed: on a phone the owl is large, then looks over the edge of the pictures; on a computer there is a bit more text.
   The user agreed that the measured 15.3 hours are shown in public. The address for "Ask for a demo" is one for now, and is set in
   `website/compose.override.yaml` (on this computer only, not in Git).
+- **The professor chooses how often the check looks** (the user, 27 December): one picture
+  every 5 (the default), 10, 15 or 20 seconds, with an approximate time and how many flags would still be found. Fixed once the check has begun.
 - **Git:** `main` follows `git@github.com:Akchy/ExamCandor.git`, which the user made on 26 December. The history starts there. **Claude keeps
   it up to date (the user, 25 December):** commit each finished, tested piece of work with a short message. Do not push it. Stage files by
   name and check them first: student data (`data/`, `recordings/`, `checker/data/`), videos and zips are ignored and must stay so.

@@ -66,26 +66,28 @@ def video(tmp_path):
 def test_a_name_on_the_list_is_a_violation_and_otherwise_the_model_judges(server, video, tmp_path):
     m = method.Method()
     assert m.ready()
-    found = m.check(video, tmp_path / "work", "No AI.", "chatgpt: chatgpt", lambda: False, 1)
+    found = m.check(video, tmp_path / "work", "No AI.", "chatgpt: chatgpt", 5, lambda: False, 1)
     assert round(found["duration"]) == 20 and [x["t"] for x in found["moments"]] == [0, 5, 10, 15]
     assert {(x["severity"], x["tag"]) for x in found["moments"]} == {("violation", "chatgpt")}
     assert server.asked == ["look", "look"]
-    found = m.check(video, tmp_path / "work", "No AI.", "", lambda: False, 1)  # the name is off the list
+    found = m.check(video, tmp_path / "work", "No AI.", "", 5, lambda: False, 1)  # the name is off the list
     assert {(x["severity"], x["tag"]) for x in found["moments"]} == {("suspicious", "ai")}
     assert server.asked.count("look") == 2 and "judge" in server.asked  # what was seen is kept; only the judging is new
+    found = m.check(video, tmp_path / "other", "No AI.", "chatgpt: chatgpt", 10, lambda: False, 1)
+    assert [x["t"] for x in found["moments"]] == [0, 10]  # one picture every 10 seconds
     assert not list((tmp_path / "work").rglob("*.jpg"))
 
 
 def test_stopping_bad_videos_and_no_model(server, video, tmp_path, monkeypatch):
     m = method.Method()
     with pytest.raises(method.Stopped):
-        m.check(video, tmp_path / "w", "r", "", lambda: True, 1)
+        m.check(video, tmp_path / "w", "r", "", 5, lambda: True, 1)
     (tmp_path / "bad.mp4").write_text("not a video")
     with pytest.raises(method.BadVideo):
-        m.check(tmp_path / "bad.mp4", tmp_path / "w", "r", "", lambda: False, 1)
+        m.check(tmp_path / "bad.mp4", tmp_path / "w", "r", "", 5, lambda: False, 1)
     server.broken = True
     with pytest.raises(method.NoModel):
-        m.check(video, tmp_path / "w2", "r", "", lambda: False, 1)
+        m.check(video, tmp_path / "w2", "r", "", 5, lambda: False, 1)
     monkeypatch.setattr(method, "HOSTS", "http://127.0.0.1:9")
     assert not m.ready()
 

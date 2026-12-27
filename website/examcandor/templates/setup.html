@@ -51,13 +51,15 @@
 <form method="post" action="/exams/{{ exam.id }}/reviewers" class="stack" data-step="start">{% include "picker.html" %}<p class="soft">You can change this later too.</p><div class="row"><button class="main">Next: look it over</button></div></form></div>
 
 <div class="tab" id="start" role="tabpanel" aria-labelledby="tab-start"><h2 class="large">Look it over and start</h2>
+{% include "every.html" %}
 <section class="card"><div class="sum">{% for name, text, id in (("Name", exam.name, "recordings"), ("Recordings", arrived_text, "recordings"), ("What is allowed", exam | allowed, "allowed"), ("Reviewers", chosen, "reviewers")) %}
-  <div><span>{{ name }}</span><span {% if name == "Recordings" %}data-up{% endif %}>{{ text }}</span><a href="#{{ id }}" aria-label="Change: {{ name }}">Change</a></div>{% endfor %}</div>
-  <p>{% if ready %}The check takes {{ videos | estimate }}. You can close this page: the server goes on by itself.{% elif up %}The check takes {{ videos | estimate }}. Keep this page open until the upload is finished. After that the server goes on by itself.{% else %}Add the recordings first.{% endif %}</p>
+  <div><span>{{ name }}</span><span {% if name == "Recordings" %}data-up{% endif %}>{{ text }}</span><a href="#{{ id }}" aria-label="Change: {{ name }}">Change</a></div>{% endfor %}
+  <div><span>Pictures</span><span>One every <span class="seconds">{{ exam.every }}</span> seconds</span>{% if not exam.checking %}<label for="seconds" class="linkish">Change</label>{% endif %}</div></div>
+  <p>{% if ready %}The check takes <span class="takes">{{ videos | estimate(exam.every) }}</span>, an approximate guess. You can close this page: the server goes on by itself.{% elif up %}The check takes <span class="takes">{{ videos | estimate(exam.every) }}</span>, an approximate guess. Keep this page open until the upload is finished. After that the server goes on by itself.{% else %}Add the recordings first.{% endif %}</p>
   {% if up and exam.checking %}<p class="saved" role="status">The check starts by itself when the upload is finished.</p>{% endif %}
-  <form method="post" action="/exams/{{ exam.id }}/check" class="row" data-step="start">{% if up and exam.checking %}<button name="what" value="stop">Do not start by itself</button>{% else %}<button name="what" value="start" class="main" {{ "disabled" if not (ready or up) }}>{{ "Start when the upload is finished" if up else "Start checking" }}</button>{% endif %}</form></section></div>
+  <form method="post" action="/exams/{{ exam.id }}/check" class="row" id="startform" data-step="start">{% if up and exam.checking %}<button name="what" value="stop">Do not start by itself</button>{% else %}<button name="what" value="start" class="main" {{ "disabled" if not (ready or up) }}>{{ "Start when the upload is finished" if up else "Start checking" }}</button>{% endif %}</form></section></div>
 {% endif %}
 </div></div>
 {% if box %}{% include box %}{% endif %}
 {% endblock %}
-{% block script %}<script src="/static/exam.js" defer></script><script src="/static/steps.js" defer></script><script src="/static/upload.js" defer></script><script src="/static/folders.js" defer></script>{% endblock %}
+{% block script %}<script src="/static/exam.js" defer></script><script src="/static/steps.js" defer></script><script src="/static/every.js" defer></script><script src="/static/upload.js" defer></script><script src="/static/folders.js" defer></script>{% endblock %}

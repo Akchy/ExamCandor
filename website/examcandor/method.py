@@ -2,8 +2,8 @@
 
 A method has:
   ready()  -> can the model be reached?
-  check(video, folder, rules, blocked, stopped, threads) -> {"duration": seconds, "moments": [...]}, see checking.save
-      folder: where it may keep files; it is deleted with the exam. stopped(): should it give up now?
+  check(video, folder, rules, blocked, every, stopped, threads) -> {"duration": seconds, "moments": [...]}, see checking.save
+      every: seconds between two pictures. folder: where it may keep files; it is deleted with the exam. stopped(): should it give up now?
       Raises Stopped, NoModel, BadVideo, or anything else for a failed try.
 
 This one is the old app's fixed copy in checker/, the method of the full run in December 2026.
@@ -27,12 +27,11 @@ from examreview import cpu, engine, errors, pipeline, rules, video as videos, vi
 from examreview.cache import AnalysisCache  # noqa: E402
 from examreview.config import AppConfig  # noqa: E402
 
-from .flags import EVERY  # noqa: E402
 from .recordings import is_video  # noqa: E402
 
 logging.getLogger("examreview").setLevel(logging.CRITICAL + 1)  # its messages can contain text from a student's screen
 WIDTH = 1280
-LONGEST = 6 * 3600  # seconds. A damaged or crafted file can claim years, and one picture is kept for every 5 seconds
+LONGEST = 6 * 3600  # seconds. A damaged or crafted file can claim years, and one picture is kept for every few seconds
 
 
 def model_key() -> str:
@@ -91,10 +90,10 @@ class Method:
                 pass
         return False
 
-    def check(self, video: Path, folder: Path, rules_text: str, blocked: str, stopped, threads: int) -> dict:
+    def check(self, video: Path, folder: Path, rules_text: str, blocked: str, every: int, stopped, threads: int) -> dict:
         if not is_video(video) or videos.video_duration(video) > LONGEST:
             raise BadVideo
-        config = AppConfig(data_dir=folder, frame_interval=EVERY, frame_width=WIDTH)
+        config = AppConfig(data_dir=folder, frame_interval=every, frame_width=WIDTH)
         config.cache_dir.mkdir(parents=True, exist_ok=True)
         config.decisions_cache_dir.mkdir(parents=True, exist_ok=True)
         judge = rules.RuleEngine(config, decision_cache=AnalysisCache(config.decisions_cache_dir))
@@ -103,9 +102,9 @@ class Method:
         begun = folder / "begun" / f"{video.stem}.json"  # frames already looked at, if a try is stopped
         try:
             result = pipeline.process_chunk(
-                video, folder / "frames" / video.stem, EVERY, WIDTH,
+                video, folder / "frames" / video.stem, every, WIDTH,
                 vision.VisionAnalyzer(config, AnalysisCache(config.cache_dir)), judge, rules_text, should_stop=stopped,
-                checkpoint_path=begun, checkpoint_params={"model": MODEL, "prompt": vision.PROMPT_VERSION, "every": EVERY,
+                checkpoint_path=begun, checkpoint_params={"model": MODEL, "prompt": vision.PROMPT_VERSION, "every": every,
                                                           "width": WIDTH}, decoder_threads=threads)
         except errors.ProcessingCancelled:
             raise Stopped from None

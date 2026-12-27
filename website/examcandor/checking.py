@@ -10,6 +10,11 @@ from .db import log
 
 TRIES = 3
 A_MINUTE = 5.2  # videos checked per minute on two GPUs, from the full run of December 2026
+# One picture every this many seconds: how much of the time that takes, and the percentage of the flags that still have a picture, both against
+# one every 5. Calculated from the pictures and flags of the full run of 26-27 December 2026, not measured. See "How often to look" in docs/results.md.
+EVERY = {5: (1, 100), 10: (0.64, 67), 15: (0.48, 50), 20: (0.40, 42)}
+A_STUDENT = 15.5 / 183  # hours, from the same run, with about 2 hours of recording for each student
+STUDENTS = (50, 75, 100, 150, 200, 250, 300)  # what the professor can compare
 LOST = "3 minutes"  # a worker that has been silent this long is gone
 
 
@@ -72,9 +77,20 @@ def progress(c, exam: dict) -> dict:
     return p
 
 
-def estimate(videos: int) -> str:
-    minutes = videos / A_MINUTE + 5  # the model needs a moment to start
-    return f"about {minutes / 60:.0f} hours" if minutes >= 150 else "about 1 to 2 hours" if minutes >= 70 else f"about {max(10, round(minutes, -1)):.0f} minutes"
+def _hours(h: float) -> str:
+    """Halves below 10. More would look exact."""
+    half = round(h * 2)
+    return f"{h:.0f}" if h >= 10 else f"{half // 2 or ''}{'½' if half % 2 else ''}"
+
+
+def compare() -> dict:
+    """What the two sliders show: {seconds: {kept: % of the flags, hours: {students: how long}}}"""
+    return {s: {"kept": kept, "hours": {n: _hours(n * A_STUDENT * share) for n in STUDENTS}} for s, (share, kept) in EVERY.items()}
+
+
+def estimate(videos: int, every: int = 5) -> str:
+    minutes = videos / A_MINUTE * EVERY[every][0] + 5  # the model needs a moment to start
+    return f"about {_hours(minutes / 60)} hours" if minutes >= 150 else "about 1 to 2 hours" if minutes >= 70 else f"about {max(10, round(minutes, -1)):.0f} minutes"
 
 
 def busy(c, exam_id: str) -> bool:
@@ -93,7 +109,7 @@ def claim(pool) -> dict | None:
                   "error = 'The checking program stopped while it was working on this video.' "
                   "WHERE state = 'running' AND beat_at < now() - %s::interval", [TRIES, LOST])
         exam = c.execute(
-            "SELECT e.id, e.source, e.rules, e.blocked FROM exams e JOIN students s ON s.exam_id = e.id JOIN videos v ON v.student_id = s.id "
+            "SELECT e.id, e.source, e.rules, e.blocked, e.every FROM exams e JOIN students s ON s.exam_id = e.id JOIN videos v ON v.student_id = s.id "
             "WHERE e.checking AND e.deleted_at IS NULL AND e.files = 'ready' GROUP BY e.id HAVING count(*) FILTER (WHERE v.state = 'new') > 0 "
             "ORDER BY count(*) FILTER (WHERE v.state = 'running'), e.started_at LIMIT 1").fetchone()
         if not exam:
@@ -103,7 +119,7 @@ def claim(pool) -> dict | None:
         token = secrets.token_hex(8)
         c.execute("UPDATE videos SET state = 'running', tries = tries + 1, claim = %s, beat_at = now() WHERE id = %s",
                   [token, job["id"]])
-        return {**job, "claim": token, "exam_id": exam["id"], "source": exam["source"], "rules": exam["rules"], "blocked": exam["blocked"]}
+        return {**job, "claim": token, "exam_id": exam["id"], "source": exam["source"], "rules": exam["rules"], "blocked": exam["blocked"], "every": exam["every"]}
 
 
 def wanted(pool) -> bool:

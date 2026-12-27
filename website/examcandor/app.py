@@ -124,7 +124,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
     pages.env.filters.update(size=size, day=day, date=date)
     pages.env.globals["shortest"] = accounts.SHORTEST
     pages.env.filters.update(estimate=checking.estimate, allowed=choices.said)
-    pages.env.globals.update(is_reviewed=home.reviewed, groups=choices.GROUPS, words=choices.WORDS, usual=choices.USUAL)
+    pages.env.globals.update(is_reviewed=home.reviewed, groups=choices.GROUPS, words=choices.WORDS, usual=choices.USUAL, compare=checking.compare(), sizes=checking.STUDENTS)
     hosts = {urlsplit(o).netloc for o in origins}
     https = all(o.startswith("https:") for o in origins)
     # With __Host- the browser does not let another website under the same domain set the session.
@@ -688,10 +688,21 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
             return page(request, "progress.html", exam=exam, p=checking.progress(c, exam))
 
     @app.post("/exams/{exam_id}/check")
-    def check(exam_id: str, what: str = Form(), user: dict = user_is("professor")):
+    def check(exam_id: str, what: str = Form(), every: int | None = Form(None), user: dict = user_is("professor")):
         with pool.connection() as c:
-            checking.order(c, user, found(exams.get(c, user, exam_id, owner=True)), what)
+            exam = found(exams.get(c, user, exam_id, owner=True))
+            if every is not None:
+                exams.look_every(c, user, exam_id, every)
+            checking.order(c, user, exam, what)
         return go(f"/exams/{exam_id}")
+
+    @app.post("/exams/{exam_id}/every")
+    def look_every(exam_id: str, every: int = Form(), user: dict = user_is("professor")):
+        """Saved as soon as the slider is moved: the page may be left open for hours while the recordings arrive"""
+        with pool.connection() as c:
+            found(exams.get(c, user, exam_id, owner=True))
+            exams.look_every(c, user, exam_id, every)
+        return Response(status_code=204)
 
     # Reviewing
 

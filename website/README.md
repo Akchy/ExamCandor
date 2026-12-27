@@ -7,7 +7,7 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
 ## What it does
 
 - **One answer per flag, and a flag is one student and one app.** It has a picture for every time the app was seen: moments of
-  the same app at most 12.5 seconds apart are one picture. Single pictures can be left out, which dismisses them. Every
+  the same app at most 12.5 seconds apart (2.5 times the exam's interval) are one picture. Single pictures can be left out, which dismisses them. Every
   page then says "Seen 3 times, 1 left out", and the results do not show the notes of those pictures.
 - **Separate flags and notes about one time.** One app can be two different things, such as reading Gmail and sending from Yahoo. "Make a
   separate flag" gives some of a flag's pictures their own flag, with a name, an answer and a note (`examcandor/sql/012_sets.sql`), and "Put it
@@ -19,6 +19,9 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
   under it. "?" shows what is allowed in the exam, also to reviewers. A reviewer has two pages: "Your reviews" and the review screen.
 - **Confirm, Dismiss, or Not sure.** Not sure goes to the professor. The answer is kept with every moment of the flag, so old
   answers survive if the grouping changes. If checking again finds new pictures, the flag is asked again.
+- **How often the check looks at the screen** (`exams.every`, `templates/every.html`): one picture every 5, 10, 15 or 20 seconds, chosen in the last
+  step of a new exam and fixed once the check has begun. A second slider compares numbers of students and changes nothing. The numbers are in
+  `checking.EVERY`, calculated and not measured: see "How often to look" in `docs/results.md`.
 - **What is allowed is a choice per kind of app** (`examcandor/choices.py`). The rules for the AI model and the list of names that
   are always a violation are written from it. Flags of an allowed kind are hidden at once, and come back if that changes.
 - **Colours on the Students page:** blue until the review of a student is finished, then red if anything is confirmed or marked by a person, or else

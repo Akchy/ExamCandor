@@ -7,6 +7,8 @@ from . import checking
 from .accounts import Problem
 from .db import log
 
+EVERY = 5  # seconds between two pictures in a full run
+
 
 def import_run(pool, exam_id: str, run: Path) -> dict:
     from .method import moments
@@ -20,6 +22,8 @@ def import_run(pool, exam_id: str, run: Path) -> dict:
         exam = c.execute("SELECT * FROM exams WHERE id = %s AND files = 'ready' AND deleted_at IS NULL FOR UPDATE", [exam_id]).fetchone()
         if not exam:
             raise Problem("No exam with that ID has recordings. The ID is the last part of the exam page's address.")
+        if exam["every"] != EVERY:
+            raise Problem(f"The run took one picture every {EVERY} seconds, and this exam is set to one every {exam['every']}.")
         videos = {(v["name"], v["original"]): v for v in c.execute(
             "SELECT v.id, v.state, v.original, s.name FROM videos v JOIN students s ON s.id = v.student_id WHERE s.exam_id = %s",
             [exam_id])}

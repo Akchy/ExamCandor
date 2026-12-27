@@ -13,7 +13,7 @@ from test_review import answer, flags_of, mark, setup  # noqa: F401
 
 # What each address that names an exam, student or video needs, so that only the access check can refuse it.
 FORMS = {
-    "/exams/{exam_id}/allowed": {}, "/exams/{exam_id}/rules": {"data": {"rules": "x"}}, "/students/{student_id}/decision": {"data": {"decision": "no_action"}},
+    "/exams/{exam_id}/allowed": {}, "/exams/{exam_id}/rules": {"data": {"rules": "x"}}, "/exams/{exam_id}/every": {"data": {"every": 10}}, "/students/{student_id}/decision": {"data": {"decision": "no_action"}},
     "/exams/{exam_id}/name": {"data": {"name": "x"}},
     "/exams/{exam_id}/share": {"data": {"days": "7"}}, "/exams/{exam_id}/share/stop": {},
     "/exams/{exam_id}/reviewers": {}, "/exams/{exam_id}/students": {}, "/exams/{exam_id}/replace": {"data": {"reviewer": "x"}},
@@ -115,7 +115,7 @@ def test_text_dressed_up_as_a_video_is_not_opened(tmp_path, ext):
         f.write_text(text)
         assert not pictures.make(f, 1, tmp_path / "p" / "a.jpg")
         with pytest.raises(method.BadVideo):
-            method.Method().check(f, tmp_path / "w", "r", "", lambda: False, 1)
+            method.Method().check(f, tmp_path / "w", "r", "", 5, lambda: False, 1)
 
 
 def test_the_model_must_run_under_this_account(monkeypatch):
@@ -237,7 +237,7 @@ def test_every_request_to_the_model_checks_who_listens_and_sends_the_key(monkeyp
 def test_a_video_that_claims_to_be_too_long_is_refused(video, tmp_path, monkeypatch):
     monkeypatch.setattr(method, "LONGEST", 10)  # it lasts 20 seconds
     with pytest.raises(method.BadVideo):
-        method.Method().check(video, tmp_path / "w", "r", "", lambda: False, 1)
+        method.Method().check(video, tmp_path / "w", "r", "", 5, lambda: False, 1)
     assert not (tmp_path / "w").exists()
 
 

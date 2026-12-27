@@ -20,7 +20,7 @@ DECISIONS = {"": "Not decided", "violation": "Violation", "no_action": "No actio
 
 def of_exam(c, exam_id: str, student_id: str | None = None) -> dict[str, dict]:
     """{student id: {flags: with their answers, hidden: {allowed app: pictures}, gone: answers whose flag is gone}}"""
-    exam = c.execute("SELECT choices, blocked FROM exams WHERE id = %s", [exam_id]).fetchone()
+    exam = c.execute("SELECT choices, blocked, every FROM exams WHERE id = %s", [exam_id]).fetchone()
     who = [exam_id, student_id, student_id]
     videos, moments = flags.load(c, exam_id, student_id)
     answers: dict[str, dict] = {}
@@ -77,20 +77,24 @@ def _answered(flag: dict, answers: dict, note: dict | None, single: dict) -> Non
 def marks(c, exam_id: str, found: dict[str, dict], student_id: str | None = None) -> dict[str, list[dict]]:
     """{student id: what people marked, in order}. found: from of_exam, to see whether the tool flags them by now."""
     start = {v["id"]: s for vs in flags.load(c, exam_id, student_id)[0].values() for v, s in zip(vs, flags.starts(vs))}
-    out: dict[str, list[dict]] = {}
+    every, out = _every(c, exam_id), {}
     for m in c.execute("SELECT m.*, v.student_id, v.position AS video, u.shown AS by, u.removed_at IS NOT NULL AS by_removed FROM marks m "
                        "JOIN videos v ON v.id = m.video_id JOIN students s ON s.id = v.student_id "
                        "JOIN users u ON u.id = m.user_id WHERE s.exam_id = %s AND (%s::text IS NULL OR s.id = %s) "
                        "ORDER BY v.position, m.t", [exam_id, student_id, student_id]):
         m["start"] = round(start[m["video_id"]] + m["t"], 2)
-        m["flagged"] = bool(_covers(found.get(m["student_id"], {"flags": []})["flags"], m["start"]))
+        m["flagged"] = bool(_covers(found.get(m["student_id"], {"flags": []})["flags"], m["start"], every))
         out.setdefault(m["student_id"], []).append(m)
     return out
 
 
-def _covers(its_flags: list[dict], at: float) -> str:
+def _every(c, exam_id: str) -> int:
+    return c.execute("SELECT every FROM exams WHERE id = %s", [exam_id]).fetchone()["every"]
+
+
+def _covers(its_flags: list[dict], at: float, every: int) -> str:
     """The name of the app that is flagged here. The tool looks every few seconds, so a picture reaches a little further."""
-    return next((f["name"] for f in its_flags for p in f["pictures"] if p["start"] - flags.EVERY <= at <= p["end"] + flags.EVERY), "")
+    return next((f["name"] for f in its_flags for p in f["pictures"] if p["start"] - every <= at <= p["end"] + every), "")
 
 
 def mark(c, user: dict, s: dict, position: int, t: float, severity: str, note: str) -> None:
@@ -101,7 +105,7 @@ def mark(c, user: dict, s: dict, position: int, t: float, severity: str, note: s
         raise Problem("That place in the video is not valid.")
     if not 1 <= len(note) <= 500:
         raise Problem("Write what you saw, in at most 500 characters.")
-    if app := _covers(of_exam(c, s["exam_id"], s["id"])[s["id"]]["flags"], flags.starts(videos)[position - 1] + t):
+    if app := _covers(of_exam(c, s["exam_id"], s["id"])[s["id"]]["flags"], flags.starts(videos)[position - 1] + t, _every(c, s["exam_id"])):
         raise Problem(f"The AI already flagged this, under “{app}”. Answer that flag instead.")
     mark_id = new_id()
     c.execute("INSERT INTO marks (id, video_id, t, severity, note, user_id) VALUES (%s, %s, %s, %s, %s, %s)",

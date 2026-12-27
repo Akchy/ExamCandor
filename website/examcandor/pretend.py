@@ -7,7 +7,6 @@ import random
 import time
 from pathlib import Path
 
-from .flags import EVERY
 from .method import LONGEST, BadVideo, Stopped, videos
 from .recordings import is_video
 
@@ -22,7 +21,7 @@ class Pretend:
     def ready(self) -> bool:
         return True
 
-    def check(self, video: Path, folder: Path, rules_text: str, blocked: str, stopped, threads: int) -> dict:
+    def check(self, video: Path, folder: Path, rules_text: str, blocked: str, every: int, stopped, threads: int) -> dict:
         if not is_video(video) or not 0 < (duration := videos.video_duration(video)) <= LONGEST:
             raise BadVideo
         dice = random.Random(video.stem)  # the same video always gets the same flags
@@ -35,8 +34,8 @@ class Pretend:
         if dice.random() < FLAGGED:
             for tag, severity in dice.sample(APPS, dice.choice((1, 1, 2))):
                 for _ in range(dice.randint(1, 3)):  # seen this many times, each for a few frames
-                    first = dice.randrange(int(duration // EVERY) + 1)
+                    first = dice.randrange(int(duration // every) + 1)
                     for n in range(first, first + dice.randint(1, 4)):
-                        if n * EVERY < duration:
-                            moments[n * EVERY] = {"t": n * EVERY, "severity": severity, "tag": tag, "rule": "Made up", "explanation": SAYS, "evidence": []}
+                        if n * every < duration:
+                            moments[n * every] = {"t": n * every, "severity": severity, "tag": tag, "rule": "Made up", "explanation": SAYS, "evidence": []}
         return {"duration": duration, "moments": list(moments.values())}

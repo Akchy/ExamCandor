@@ -146,6 +146,19 @@ All runs took one picture every 5 seconds. What fewer pictures would change, **c
 - **Still seen:** the 23 flags confirmed in the old app's results, averaged over the possible starting points. A small sample, and only
   of what 5 seconds had found.
 
+**Calculated again on 27 December**, from all 4,795 videos of the second full run. **The website shows these** (`checking.EVERY`):
+
+| One picture every | Pictures sent to the model | Time | Hours, 200 students | All flags still seen |
+|---|---|---|---|---|
+| 5 s | 100% | 100% | 17 | 100% |
+| 10 s | at most 61% | 64% | 11 | 67% |
+| 15 s | at most 43% | 48% | 8 | 50% |
+| 20 s | at most 34% | 40% | 7 | 42% |
+
+- **Time** also counts a fixed part for each video, about 9%, so it falls less than the pictures. The hours start from 15.5 for 183 students.
+- **Still seen** counts all flags, which nobody has reviewed. 61% of them had only one picture, and such flags are lost first. The table
+  above counts 23 confirmed flags, which last longer. How many real violations are lost is not known.
+
 ## Earlier tests, on the user's own machine
 
 - **Phase 1, 12 December: failed.** First scored as 4 of 43 missed and 39 false alarms (limit 23), and after more answers and
@@ -164,11 +177,6 @@ All runs took one picture every 5 seconds. What fewer pictures would change, **c
 
 ## Not done yet
 
-- **Website: let the professor choose how often to look** (the user, 26 December): one picture every 5, 10, 15 or 20 seconds, per exam.
-  Two sliders in the last step of a new exam: the seconds, and the number of students (50, 75, 100, 150, 200, 250, 300), which only
-  changes the estimate. Every choice shows its time, with a note that the times are an approximate guess. Numbers: "How often to look" above.
-  Mockup: `website/mockups/how-often.html` (on the user's computer only), **not approved yet**. Suggested: 5 seconds stays the default, the choice
-  is fixed once checking starts, and `TOGETHER` in `flags.py` (12.5 seconds) grows with it, or at 15 and 20 seconds every picture is a sighting of its own.
 - Run the clip check or the new method on the full exam. Both give fewer false alarms but missed more.
 - Time the clip check with several users. A rough estimate is up to 7 more hours per exam on one GPU.
 - Judge each description three times and take the vote, to even out the changing answers. Suggested, not agreed.

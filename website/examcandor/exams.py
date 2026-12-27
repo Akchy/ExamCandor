@@ -4,7 +4,7 @@ import re
 
 from psycopg.types.json import Jsonb
 
-from . import choices
+from . import checking, choices
 from .accounts import Problem, new_id
 from .db import log
 
@@ -77,6 +77,21 @@ def rename(c, user: dict, exam_id: str, name: str) -> None:
     if name != before:  # the steps of a new exam are saved again and again
         c.execute("UPDATE exams SET name = %s WHERE id = %s", [name, exam_id])
         log(c, user["id"], "exam renamed", exam_id, before=before, name=name)
+
+
+def look_every(c, user: dict, exam_id: str, seconds: int) -> None:
+    """Take one picture every so many seconds. Fixed once the check has begun, so that one exam never mixes two."""
+    if seconds not in checking.EVERY:
+        raise Problem("Choose one picture every 5, 10, 15 or 20 seconds.")
+    c.execute("SELECT pg_advisory_xact_lock(4)")  # the one of checking.claim: no video is taken meanwhile
+    e = c.execute("SELECT every, checking OR EXISTS (SELECT 1 FROM videos v JOIN students s ON s.id = v.student_id WHERE s.exam_id = e.id AND v.state <> 'new') "
+                  "AS begun FROM exams e WHERE id = %s FOR UPDATE", [exam_id]).fetchone()
+    if seconds == e["every"]:
+        return
+    if e["begun"]:
+        raise Problem("The check has begun, so the time between pictures can no longer be changed.")
+    c.execute("UPDATE exams SET every = %s WHERE id = %s", [seconds, exam_id])
+    log(c, user["id"], "interval changed", exam_id, every=seconds)
 
 
 def choose(c, user: dict, exam_id: str, chosen: dict[str, str], own: str) -> None:

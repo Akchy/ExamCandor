@@ -95,11 +95,11 @@ class Worker:
             work.mkdir(parents=True, exist_ok=True)
             link.unlink(missing_ok=True)
             link.symlink_to(video.absolute())
-            result = self.method.check(link, work, job["rules"], job["blocked"],
+            result = self.method.check(link, work, job["rules"], job["blocked"], job["every"],
                                        stop.is_set, self.threads)
             checking.done(self.pool, job, result)
             try:
-                pictures.ahead(self.files, {**exam, "blocked": job["blocked"], "choices": None}, {**job, "duration": result["duration"]},
+                pictures.ahead(self.files, {**exam, "blocked": job["blocked"], "choices": None, "every": job["every"]}, {**job, "duration": result["duration"]},
                                [{**m, "video_id": job["id"]} for m in result["moments"]])
             except Exception as exc:  # the website makes them when they are asked for
                 print(f"pictures of video {job['id']}: {type(exc).__name__}", flush=True)

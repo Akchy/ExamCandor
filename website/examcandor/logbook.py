@@ -46,6 +46,7 @@ WORDS = {
     "exam renamed": ("exam", lambda who, d: "Renamed the exam" + (f" from “{d['before']}” to “{d['name']}”" if "name" in d else "")),
     "choices changed": ("exam", lambda who, d: _chose(d)),
     "exam changed": ("exam", lambda who, d: "Changed the rules as text"),
+    "interval changed": ("exam", lambda who, d: f"Set the check to one picture every {d['every']} seconds"),
     "exam deleted": ("exam", lambda who, d: "Deleted the exam"),
     "exam deletion undone": ("exam", lambda who, d: "Undid deleting the exam"),
     "exam given back": ("exam", lambda who, d: "Gave the deleted exam back to its professors"),

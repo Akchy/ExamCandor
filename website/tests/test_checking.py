@@ -23,8 +23,8 @@ class Method:
     def ready(self):
         return self.up
 
-    def check(self, video, folder, rules, blocked, stopped, threads):
-        self.seen.append((video, rules, blocked))
+    def check(self, video, folder, rules, blocked, every, stopped, threads):
+        self.seen.append((video, rules, blocked, every))
         if self.does:
             self.does(stopped)
         return {"duration": 300.0, "moments": [MOMENT, {**MOMENT, "t": 15, "severity": "suspicious", "tag": "email"}]}
@@ -176,7 +176,7 @@ def test_new_rules_are_used_only_after_asking(person, data, pool, worker, method
     prof.post(f"{exam}/rules", data={"rules": "New.", "blocked": "# note\nemail: gmail"})
     assert "Check 2 videos again with the new rules" in prof.get(f"{exam}/setup").text and not worker.one()
     check(prof, exam, "again")
-    assert worker.one() and method.seen[-1][1:] == ("New.", "# note\nemail: gmail")
+    assert worker.one() and method.seen[-1][1:] == ("New.", "# note\nemail: gmail", 5)
     worker.one()
     assert "with the new rules" not in prof.get(f"{exam}/setup").text
     assert rows(pool, "SELECT count(*) AS n FROM moments")[0]["n"] == 4  # replaced, not added
@@ -229,7 +229,7 @@ def test_flags_across_videos():
     assert flags.starts(timed) == [10, 360]
     assert flags.starts([v(1, "a/1.mp4", 100.0), v(2, "a/2.mp4"), v(3, "a/3.mp4")]) == [0, 100, 400]
     plain = [v(1, "a/1.mp4", 300.0), v(2, "a/2.mp4", 300.0)]
-    found, hidden = flags.group(plain, {"1": [m(1, 290)], "2": [m(2, 0, "violation", "chatgpt"), m(2, 2), m(2, 15)]}, {"blocked": "", "choices": None})
+    found, hidden = flags.group(plain, {"1": [m(1, 290)], "2": [m(2, 0, "violation", "chatgpt"), m(2, 2), m(2, 15)]}, {"blocked": "", "choices": None, "every": 5})
     assert [(f["severity"], f["app"], [(p["start"], p["end"]) for p in f["pictures"]]) for f in found] == [
         ("violation", "chatgpt", [(300, 300)]), ("suspicious", "email", [(290, 302), (315, 315)])] and hidden == {}
 

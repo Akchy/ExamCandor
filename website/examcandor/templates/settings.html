@@ -18,13 +18,14 @@
 <details class="card set" id="start"><summary><span>Recordings and check<small>{{ {"checking": "Running", "stopping": "Stopping", "stopped": "Stopped", "finished": "Finished"}[p.state] }}{% if p.failed %}, {{ n(p.failed, "video") }} failed{% endif %}</small></span></summary><div class="stack">
   <p>{{ n(students | length, "student") }}, {{ n(videos, "video") }}, {{ bytes | size }}.</p>
   {% set without = students | rejectattr("videos") | list %}{% if without %}<p class="error">{{ n(without | length, "student") }} without videos: {{ without[:10] | map(attribute="name") | join(", ") }}</p>{% endif %}
+  <p class="soft">One picture of the screen every {{ exam.every }} seconds. This is fixed, because the check has begun.</p>
   {% include "progress.html" %}
   <form method="post" action="/exams/{{ exam.id }}/check" class="row">
     {% if p.state == "checking" %}<button name="what" value="stop">Stop checking</button>
     {% elif p.state in ("stopped", "stopping") %}<button name="what" value="start" class="main">Carry on checking</button>
     {% elif p.failed %}<button name="what" value="start" class="main">Try the failed videos again</button>{% endif %}
     {% if p.old_rules %}<button name="what" value="again">Check {{ p.old_rules }} videos again with the new rules</button>{% endif %}</form>
-  {% if p.old_rules %}<p class="soft">What is allowed changed after these videos were checked. You need this only for something that was allowed before, or for your own words. It takes {{ p.old_rules | estimate }}. Answers stay.</p>{% endif %}</div></details>
+  {% if p.old_rules %}<p class="soft">What is allowed changed after these videos were checked. You need this only for something that was allowed before, or for your own words. It takes {{ p.old_rules | estimate(exam.every) }}. Answers stay.</p>{% endif %}</div></details>
 
 <details class="card set" id="name"><summary><span>Name<small>{{ exam.name }}</small></span></summary>
   <form method="post" action="/exams/{{ exam.id }}/name" class="stack"><label>Name of the exam<input name="name" value="{{ exam.name }}" maxlength="100" required></label><div class="row"><button class="main">Save</button></div></form></details>

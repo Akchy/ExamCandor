@@ -9,8 +9,7 @@ from pathlib import PurePath
 
 from . import choices
 
-EVERY = 5        # the method looks at one frame every 5 seconds
-TOGETHER = 12.5  # moments at most this many seconds apart are one picture
+TOGETHER = 2.5  # moments at most this many times the exam's interval apart are one picture: 12.5 seconds at one every 5
 USUAL = 300.0    # a video that is not checked yet counts as 5 minutes
 
 # The AI model does not always use the same word for the same thing.
@@ -63,7 +62,7 @@ def key(video_id: str, t: float) -> str:
 
 def group(videos: list[dict], moments: dict[str, list[dict]], exam: dict) -> tuple[list[dict], dict[str, int]]:
     """(one student's flags, {app the professor allows: pictures that are hidden}). videos: in order.
-    moments: {video id: its moments}. exam: its choices and list of names."""
+    moments: {video id: its moments}. exam: its choices, list of names and interval."""
     known, chosen = choices.labels(exam["blocked"]), exam["choices"] or {}
     apps: dict[str, list[dict]] = {}
     for v, start in zip(videos, starts(videos)):
@@ -76,7 +75,7 @@ def group(videos: list[dict], moments: dict[str, list[dict]], exam: dict) -> tup
         for m in sorted(its, key=lambda m: m["at"]):
             if choice == "suspicious":
                 m["severity"] = "suspicious"
-            if pictures and m["at"] - pictures[-1]["moments"][-1]["at"] <= TOGETHER:
+            if pictures and m["at"] - pictures[-1]["moments"][-1]["at"] <= TOGETHER * exam["every"]:
                 pictures[-1]["moments"].append(m)
             else:
                 pictures.append({"moments": [m]})
@@ -87,7 +86,7 @@ def group(videos: list[dict], moments: dict[str, list[dict]], exam: dict) -> tup
             ms = p["moments"]
             worst = next((m for m in ms if m["severity"] == "violation"), ms[0])
             p.update(id=key(ms[0]["video_id"], ms[0]["t"]), severity=worst["severity"], start=ms[0]["at"], end=ms[-1]["at"],
-                     duration=round(ms[-1]["at"] - ms[0]["at"] + EVERY, 2), rule=worst["rule"], explanation=worst["explanation"],
+                     duration=round(ms[-1]["at"] - ms[0]["at"] + exam["every"], 2), rule=worst["rule"], explanation=worst["explanation"],
                      evidence=list(dict.fromkeys(e for m in ms for e in m["evidence"]))[:8])
         worst = min(p["severity"] != "violation" for p in pictures)
         order, sets = (app in ("other", "unreadable"), worst, -len(pictures), app), {}
