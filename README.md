@@ -63,10 +63,10 @@ sudo loginctl enable-linger $USER                          # once: keep running 
 Use one way per computer: the two keep the database differently. **Then, for both:** log in as the admin, add people, and copy an exam to
 `recordings/<exam>/<student>/*.mp4`. More is in `website/README.md`: sending emails, adding recordings, daily commands.
 
-**To make the zip again** (only what is committed; the mockups are left out because nothing needs them):
+**To make the zip again** (only what is committed):
 
 ```bash
-git archive --format=zip --prefix=ExamCandor/ -o archives/ExamCandor.zip HEAD -- . ':!website/mockups'
+git archive --format=zip --prefix=ExamCandor/ -o archives/ExamCandor.zip HEAD
 ```
 
 ## What is in the folders
@@ -80,13 +80,7 @@ git archive --format=zip --prefix=ExamCandor/ -o archives/ExamCandor.zip HEAD --
 | `docs/` | The documents above |
 | `archives/` | An older copy of the project. Not in Git |
 
-Deleted on 25 December 2026, and in Git at commit `778c9ea`: the first website (`web/`), the temporary review sites (`full-site/`,
-`watch-site/`), `make-server-zips.py` and `docs/staged-recordings.md`. To get one back: `git restore --source 778c9ea -- web`
-
-Deleted on 26 December 2026, and in Git at commit `10701a1`: the new method from phase 1, which failed its test (`examlens2/`, `tests/`, `rules.txt`,
-`RULES-GUIDE.md`, its Docker files and `docs/docker.md`), and the scripts in `vla/` that measured accuracy and speed with it.
-
-**Renamed on 26 December 2026.** Older documents and Git commits use the old names:
+**Renamed on 26 December 2026.** Older documents use the old names:
 
 | Before | Now |
 |---|---|

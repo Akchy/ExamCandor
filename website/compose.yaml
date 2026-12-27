@@ -43,6 +43,7 @@ services:
       SMTP_FROM: ${SMTP_FROM:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      DEMO_EMAIL: ${DEMO_EMAIL:-}  # "Ask for a demo" on the public first page. Without it the page has no such button
     ports: ["127.0.0.1:${PORT:-8400}:8400"]  # this computer only. Never remove the address
     volumes:
       - ${EXAMCANDOR_DATA:-../data}/files:/data

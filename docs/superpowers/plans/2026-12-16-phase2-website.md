@@ -51,7 +51,7 @@ Each ends with something that works and its tests.
    Claude and ChatGPT dashboards (quiet menu, one next step): https://claude.ai/artifact/2heiMT2mcym6bo7sFTpTdY. Light, dark or
    automatic theme. The menu and the student list close to make room for the video. Small pictures of flags are made from
    the video when first seen and kept in `exams/<id>/pictures/`. The font is served from `static/`.
-   **New version, 17 December 2026 (the user): `web2/`.** Built beside `web/`, which the user had deleted on 25 December (it is in Git).
+   **New version, 17 December 2026 (the user): `web2/`.** Built beside `web/`, which the user had deleted on 25 December.
    One answer per student and app instead of one per moment: the full run's 5,811 flags become 1,303. See `web2/README.md`.
    Not yet tried with the real model; `openexam/method.py` and the queue are the same as in `web/`.
 6. **Opening it up.** HTTPS, service start-up, encrypted backups, speed test with several users, full security check.

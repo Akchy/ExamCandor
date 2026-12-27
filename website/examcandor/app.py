@@ -1,4 +1,5 @@
-"""The website. Every page needs a login unless it is in PUBLIC, or behind a secret link (see share.py)."""
+"""The website. Every page needs a login unless it is in PUBLIC, or behind a secret link (see share.py).
+The address / is the public first page for visitors, and the home page for people who are logged in."""
 
 import asyncio
 import re
@@ -22,7 +23,8 @@ from . import accounts, checking, choices, deleted, exams, home, logbook, mail, 
 from .accounts import Problem
 
 HERE = Path(__file__).parent
-PUBLIC = {"/login", "/welcome", "/static/shared.css", "/static/shared.js", "/static/style.css", "/static/boot.js", "/static/ui.js", "/static/welcome.js", "/static/password.js", "/static/inter.woff2", "/static/logo.svg"}
+PUBLIC = {"/login", "/welcome", "/static/shared.css", "/static/shared.js", "/static/style.css", "/static/boot.js", "/static/ui.js", "/static/welcome.js", "/static/password.js", "/static/inter.woff2", "/static/logo.svg",
+          "/static/front.css", "/static/front.js", "/static/display.woff2"}
 BEFORE_PASSWORD = {"/password", "/logout"}  # all that works until the first password is replaced
 HEADERS = {
     "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
@@ -104,8 +106,8 @@ DID = {"added": "{} was added, and the email was sent.", "sent": "A new code was
        "erased": "The person was removed, and their details were deleted."}
 
 
-def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = None, files: recordings.Files | None = None) -> FastAPI:
-    """post: the mail server for one-time codes. Without one, the admin gets each code to pass on.
+def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = None, files: recordings.Files | None = None, demo: str = "") -> FastAPI:
+    """demo: the email address on the public first page. post: the mail server for one-time codes. Without one, the admin gets each code to pass on.
     origins: the addresses people use, such as https://exams.example.edu. data: the folder for what the website keeps. files: if the folder that the admins copy to is not in there."""
     files = files or recordings.Files(data)
     try:
@@ -183,9 +185,9 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
                                                              "text/html" in request.headers.get("accept", ""))
         request.state.user = user
         if path not in PUBLIC and not (path.startswith("/shared/") and request.method == "GET"):
-            if not user:
+            if not user and not (path == "/" and request.method == "GET"):
                 return go("/login") if request.method == "GET" else HTMLResponse("Log in first.", 401)
-            if user["must_change"] and path not in BEFORE_PASSWORD:
+            if user and user["must_change"] and path not in BEFORE_PASSWORD:
                 return go("/password")
         return await call_next(request)
 
@@ -280,6 +282,8 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
     def first_page(request: Request, done: bool = False, deleted_: str = Query("", alias="deleted"), back: str = ""):
         """deleted: the exam that was just deleted. back: the one whose deletion was just undone"""
         user = request.state.user
+        if not user:
+            return page(request, "front.html", demo=demo)
         if user["role"] == "admin":
             return go("/accounts")
         with pool.connection() as c:

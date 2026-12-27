@@ -1,7 +1,7 @@
 # ExamCandor: the website
 
 It began as a copy of the first website, `web/`, with the improved design of 17 December 2026 (second page of
-https://claude.ai/artifact/2heiMT2mcym6bo7sFTpTdY). `web/` was deleted on 25 December; it is in Git before that. The address is port 8400 and
+https://claude.ai/artifact/2heiMT2mcym6bo7sFTpTdY). `web/` was deleted on 25 December. The address is port 8400 and
 the data is in `../data/`, the recordings in `../recordings/`. It also needs `../checker` (the checking method). Run everything from this folder.
 
 ## What it does
@@ -118,6 +118,19 @@ SMTP_SECURITY=starttls   # may be left out. Or tls (often port 465), or none for
 ```
 
 The link in the email is the first address in `ORIGINS`. While that is `localhost`, it works only on this computer.
+
+## The public first page
+
+Visitors who are not logged in see it at `/`: `templates/front.html` with `static/front.css` and `static/front.js`. Everything on it is made up,
+except the measured time (`docs/results.md`). "Ask for a demo" opens an email to the address in `DEMO_EMAIL`, in the same `.env` as above.
+Without that setting the page shows "Log in" instead. With Docker, `compose.override.yaml` can also hold it: Docker reads that file by itself, and it is not in Git.
+
+```
+DEMO_EMAIL=demo@example.edu
+```
+
+On a phone (up to 860 pixels wide) `perch()` in `front.js` places the owl, and `front.css` keeps the room for it above the two pictures.
+The longer texts (`class="more"`) show only on wider screens.
 
 ## Commands
 

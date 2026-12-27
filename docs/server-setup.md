@@ -4,7 +4,7 @@ As of 17 December 2026, on the temporary GPU server. Run everything from the pro
 
 **On the user's own machine (25 December 2026):** only the newer website, `website/`, runs there, in Docker and without the AI model,
 at `http://localhost:8400`. See "In Docker" in `website/README.md`. The rest of this page is about the GPU server, which has its own copy of
-the project. There, `web/`, `full-site/` and `watch-site/` still exist; here they were deleted on 25 December (see `README.md`).
+the project. There, `web/`, `full-site/` and `watch-site/` still exist; here they were deleted on 25 December.
 
 **The GPU server still has the old folder names** (`vla/`, no `website/`), so read `vla/` there where this page says `checker/`. Before bringing
 this version there:
@@ -43,7 +43,7 @@ other.
 
 ## How a video is checked now
 
-This is `checker/`, the old app's fixed copy, **not** the new method from phase 1 (deleted, in Git at `10701a1`):
+This is `checker/`, the old app's fixed copy, **not** the new method from phase 1 (deleted):
 
 1. One picture every 5 seconds, 1280 pixels wide. Pictures that barely changed are skipped.
 2. The model describes what is open on the screen.
@@ -97,7 +97,7 @@ To make such a copy of another run: `.venv/bin/python checker/without_tabs.py RU
 
 ## The test videos and the speed test
 
-Their scripts used the phase 1 code and were deleted on 26 December. They, and how to run them, are in Git at commit `10701a1`.
+Their scripts used the phase 1 code and were deleted on 26 December.
 Do not change `data/testset.json` or the answer files.
 
 ## When the test is over

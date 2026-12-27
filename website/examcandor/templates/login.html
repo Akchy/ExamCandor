@@ -1,6 +1,6 @@
 {% extends "base.html" %}{% from "parts.html" import secret, new_password with context %}{% block title %}Log in{% endblock %}
 {% block content %}
-<div class="brand"><img src="/static/logo.svg" width="32" height="32" alt="">ExamCandor</div>
+<a class="brand" href="/"><img src="/static/logo.svg" width="32" height="32" alt="">ExamCandor</a>
 <form method="post" action="/login" class="card narrow">
   <h1>Log in</h1>
   <label>Username <input name="username" value="{{ username or '' }}" autocomplete="username" autocapitalize="none" required autofocus></label>

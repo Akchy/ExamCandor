@@ -9,6 +9,9 @@
 *.mkv
 *.avi
 
+# Design drafts, only on the user's computer
+/website/mockups/
+
 # Copies and archives
 /archives/
 *.zip

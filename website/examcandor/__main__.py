@@ -90,7 +90,7 @@ def main():
             origins = os.environ.get("ORIGINS", f"http://localhost:{args.port}").split(",")
             print(f"Open {origins[0]}", flush=True)
             # LISTEN: only for Docker, where compose.yaml decides who can reach the container (this computer only).
-            uvicorn.run(create_app(pool, origins, DATA, mail.from_env(os.environ), FILES), host=os.environ.get("LISTEN", "127.0.0.1"), port=args.port, server_header=False,
+            uvicorn.run(create_app(pool, origins, DATA, mail.from_env(os.environ), FILES, mail.demo_address(os.environ)), host=os.environ.get("LISTEN", "127.0.0.1"), port=args.port, server_header=False,
                         # The server in front tells the real address. Without one, anybody could claim any address.
                         proxy_headers=os.environ.get("BEHIND_PROXY") == "1",
                         log_level="warning")

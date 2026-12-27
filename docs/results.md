@@ -1,6 +1,6 @@
 # Results so far
 
-The new method (`examlens2/`) and the scripts that measured these numbers were deleted on 26 December 2026. They are in Git at commit `10701a1`.
+The new method (`examlens2/`) and the scripts that measured these numbers were deleted on 26 December 2026.
 
 Limits for passing: at most 5 of 50 known moments missed, and at most 19 false alarms. **No version meets both.**
 
@@ -129,6 +129,23 @@ The fixed copy with the 35B on vLLM, without the clip check. Hours are for one e
 
 The full run was faster than the last row. Exams started together share the same speed, so two take about twice as long.
 
+## How often to look, 26 December 2026
+
+All runs took one picture every 5 seconds. What fewer pictures would change, **calculated, not timed**:
+
+| One picture every | Pictures sent to the model | Hours, 200 students x 2 hours | Confirmed flags still seen |
+|---|---|---|---|
+| 5 s | 100% | 15.7 | 23 of 23 |
+| 10 s | 58% | 9.2 | about 83% |
+| 15 s | 42% | 6.6 | about 71% |
+| 20 s | 33% | 5.1 | about 62% |
+
+- **Pictures:** counted on 120 random videos with `checker/`'s own rule for unchanged pictures. That rule already skips many, so 10
+  seconds does not halve the work.
+- **Hours:** the full run's 15.3 hours for 388.8 hours of video, times that part. Two RTX A6000, one exam at a time.
+- **Still seen:** the 23 flags confirmed in the old app's results, averaged over the possible starting points. A small sample, and only
+  of what 5 seconds had found.
+
 ## Earlier tests, on the user's own machine
 
 - **Phase 1, 12 December: failed.** First scored as 4 of 43 missed and 39 false alarms (limit 23), and after more answers and
@@ -147,6 +164,11 @@ The full run was faster than the last row. Exams started together share the same
 
 ## Not done yet
 
+- **Website: let the professor choose how often to look** (the user, 26 December): one picture every 5, 10, 15 or 20 seconds, per exam.
+  Two sliders in the last step of a new exam: the seconds, and the number of students (50, 75, 100, 150, 200, 250, 300), which only
+  changes the estimate. Every choice shows its time, with a note that the times are an approximate guess. Numbers: "How often to look" above.
+  Mockup: `website/mockups/how-often.html` (on the user's computer only), **not approved yet**. Suggested: 5 seconds stays the default, the choice
+  is fixed once checking starts, and `TOGETHER` in `flags.py` (12.5 seconds) grows with it, or at 15 and 20 seconds every picture is a sighting of its own.
 - Run the clip check or the new method on the full exam. Both give fewer false alarms but missed more.
 - Time the clip check with several users. A rough estimate is up to 7 more hours per exam on one GPU.
 - Judge each description three times and take the vote, to even out the changing answers. Suggested, not agreed.

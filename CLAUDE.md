@@ -16,52 +16,54 @@ user's rules and decisions here.
 ## Where things stand (26 December 2026)
 
 - **Phase 1 failed** (12 December): no version meets both accuracy limits. The user had its code deleted (26 December): `examlens2/`, `tests/`,
-  `rules.txt` and the scripts that measured accuracy. It is in Git at commit `10701a1`.
-- **The product is called ExamCandor** (the user, 26 December), before that ExamLens 2 and OpenExamAnalysis. The logo is the owl, from the approved
-  mockup `website/mockups/examcandor.html`. The user had the folders cleaned up the same day: `website/`, `checker/`, `recordings/`, `data/`,
+  `rules.txt` and the scripts that measured accuracy.
+- **The product is called ExamCandor** (the user, 26 December), before that ExamLens 2 and OpenExamAnalysis. The logo is the owl. The user had the folders cleaned up the same day: `website/`, `checker/`, `recordings/`, `data/`,
   `docs/`. `README.md` lists the old names. The GPU server still has the old ones.
 - **Phase 2 has started anyway (the user, 16 December).** The website is called ExamCandor and lives in `website/`.
-  The first version `web/` and the review sites `full-site/` and `watch-site/` were deleted on 25 December (the user); see `README.md`.
+  The first version `web/` and the review sites `full-site/` and `watch-site/` were deleted on 25 December (the user).
 - **The method in use is `checker/`**, the old app's fixed copy, with `Qwen/Qwen3.6-35B-A3B-FP8` on vLLM and no clip check.
   It is **not** the new method from phase 1. Say which one is meant when talking to the user: they expected the full run
   to use the new method.
 - **The full exam is checked** (17 December): 5,811 flags, and 4,542 in a copy without names seen only in a browser tab.
   On 19 December the user had the checking code changed: a name only in a tab no longer flags by itself (`docs/results.md`).
-- **The admin's People page is built in `website/`** (25 December), from the approved mockup `website/mockups/accounts.html`: details, one-time
+- **The admin's People page is built in `website/`** (25 December): details, one-time
   codes by email, and removal as "left" or "data deleted". Another professor can take over the exams of one who is removed. No mail
   server is set up yet, so the admin sees each code once and passes it on.
-- **The professor's pages are built in `website/`** (25 December), from the approved mockup `website/mockups/professor.html`. The user's decisions: reviewers are found by name or email and never all listed, with "Recent" for those who reviewed for this
+- **The professor's pages are built in `website/`** (25 December). The user's decisions: reviewers are found by name or email and never all listed, with "Recent" for those who reviewed for this
   professor before; decisions are Not decided, Violation or No action (not "Follow up"); no Print in the results.
-- **The reviewer's pages are built in `website/`** (25 December), from the approved mockup `website/mockups/review.html`. The user's decisions: a
+- **The reviewer's pages are built in `website/`** (25 December). The user's decisions: a
   group can be divided with "Make a separate flag" (say it like that, not "split"), because one app can be two different violations; each time
   can have its own note; the recording can be made smaller by dragging. The professor uses the same screen, with names.
-- **The review screen was made simpler** (the user, 26 December), from the approved mockup `website/mockups/review-simple.html`: the flags are numbered
+- **The review screen was made simpler** (the user, 26 December): the flags are numbered
   steps in one row above the recording ("All 17 flags" opens them when they do not fit), then the next student. The student list filters like
   ExamLens's "Student evidence" page: All, To review, Has incidents, and sorts A–Z, Most to review or Most incidents. No app menu and no student
   name at the top. The list can be made wider by dragging its edge, for long names. A flag a reviewer was not sure about is under the professor's "To review". Links from other pages can still show one app.
-- **The pages of professor and reviewer say the same** (25 December), from the approved mockup `website/mockups/alignment.html`: the word is
+- **The pages of professor and reviewer say the same** (25 December): the word is
   "To review" (not "Left"), notes about left-out times are no evidence in the results, and a doubt says whose it is (`tests/test_same.py`).
-- **Superiors can get a view-only page of the violations** (25 December), from the approved mockup `website/mockups/share.html`. The user chose a
+- **Superiors can get a view-only page of the violations** (25 December). The user chose a
   secret link with an end date, without a login, and that the professor's existing notes are shown (no separate note). It is the only student
   data that opens without a login. Making the website reachable from other computers is not decided (rule 4).
-- **The shared page shows the whole recordings** (the user, 26 December), from the approved mockup `website/mockups/share-video.html`: in the
+- **The shared page shows the whole recordings** (the user, 26 December): in the
   layout of EH_VLA's view-only page, one card per violation and not grouped, small, with search and full screen. No old links existed.
-- **Sharing works from Overview, Students and Results** (the user, 26 December), from the approved mockup `website/mockups/share-tabs.html`: making a link, its
+- **Sharing works from Overview, Students and Results** (the user, 26 December): making a link, its
   details, a new link and stopping all happen in one layer, and the professor stays on the tab they were on. Not in Settings.
-- **Recordings come from folders on the server** (25 December), from the approved mockup `website/mockups/folders.html`. The user's decisions: the
+- **Recordings come from folders on the server** (25 December). The user's decisions: the
   admins copy each exam into one shared folder and choose its professors; the videos **stay there and are only read**, the database says
   which exam uses which folder; an exam can have several professors, who can all do the same. Browser upload stays, for small exams.
-- **The admin has a log** (25 December), from the approved mockup `website/mockups/log.html`: who did what, searchable and filterable. The user's
+- **The admin has a log** (25 December): who did what, searchable and filterable. The user's
   decisions: the analysis appears only as started, stopped or complete, never what was found; students only as numbers, and no outcomes.
-  Since 26 December it scrolls in its own box and loads 100 older entries at a time (approved mockup `website/mockups/log-scroll.html`).
-- **Deleting an exam** (the user, 26 December), from the approved mockup `website/mockups/admin-exams.html`: a professor's delete hides it, and only an
+  Since 26 December it scrolls in its own box and loads 100 older entries at a time.
+- **Deleting an exam** (the user, 26 December): a professor's delete hides it, and only an
   admin removes it for good or gives it back. An admin can also delete a current exam, when a professor asks. Admins see that exams exist, never what is in them. Both have 5 seconds to undo. **The video
   recordings are never deleted**, also uploaded ones: an admin deletes those by hand. "Delete the recordings" is gone.
-- **A student with something confirmed is red** on the professor's Students page once their review is finished (26 December), from the approved mockup
-  `website/mockups/students-red.html`. The user chose that "No action" makes them green again.
-- **The Results tab plays the recording** (the user, 26 December), from the approved mockup `website/mockups/results.html`: students, recording and what
+- **A student with something confirmed is red** on the professor's Students page once their review is finished (26 December). The user chose that "No action" makes them green again.
+- **The Results tab plays the recording** (the user, 26 December): students, recording and what
   was found side by side, with the decision below. The user chose this from three layouts, and that the recording is made bigger by dragging (no "Bigger" button).
-- **Git:** the repository was missing on 25 December, so the user had a new one made, on `main`. The history starts there. **Claude keeps
+- **The public first page is built in `website/`** (the user, 26 December): the owl in the "Midnight" colours, chosen from several mockups, with little text.
+  The same day the user had it changed: on a phone the owl is large, then looks over the edge of the pictures; on a computer there is a bit more text.
+  The user agreed that the measured 15.3 hours are shown in public. The address for "Ask for a demo" is one for now, and is set in
+  `website/compose.override.yaml` (on this computer only, not in Git).
+- **Git:** `main` follows `git@github.com:Akchy/ExamCandor.git`, which the user made on 26 December. The history starts there. **Claude keeps
   it up to date (the user, 25 December):** commit each finished, tested piece of work with a short message. Do not push it. Stage files by
   name and check them first: student data (`data/`, `recordings/`, `checker/data/`), videos and zips are ignored and must stay so.
 
@@ -98,7 +100,7 @@ recording in 5-minute videos, checked in under 15 hours.
 
 **For every change to the website, make a small mockup first, and build the real thing only after the user has approved the design.**
 
-- One HTML file in `website/mockups/`, opened straight from the disk: no server, no database, nothing published.
+- One HTML file in `website/mockups/` (on the user's computer only, not in Git), opened straight from the disk: no server, no database, nothing published.
 - It uses the site's own `style.css`, made-up people and data, and can be clicked through.
 - Change the mockup until the user says the design is final. Then build it in `website/`, with tests.
 
