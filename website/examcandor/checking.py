@@ -104,6 +104,11 @@ def compare(videos: int) -> dict:
             "students": {n: _choices(n * A_STUDENT) for n in STUDENTS}}
 
 
+def public() -> dict:
+    """{students: {seconds: hours}} for the sliders on the public first page. Its large letters have no ½"""
+    return {n: {s: _hours(_minutes(n * A_STUDENT, s) / 60).replace("½", ".5") for s in EVERY} for n in STUDENTS}
+
+
 def busy(c, exam_id: str) -> bool:
     """Is a worker still using this exam's files?"""
     return bool(c.execute("SELECT 1 FROM videos v JOIN students s ON s.id = v.student_id WHERE s.exam_id = %s AND "

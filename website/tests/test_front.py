@@ -1,5 +1,7 @@
 """The public first page: the only page that everybody can open."""
 
+import html
+import json
 import re
 
 import pytest
@@ -39,6 +41,15 @@ def test_a_phone_gets_the_short_texts_and_a_place_for_the_owl(visitor):
     assert page.count('class="more"') == 4 and ".more { display:none; }" in phone
     assert 'class="wipe"' in page and 'id="scene"' in page and ".wipe, #scene { margin-top:" in phone
     assert '$(".wipe")' in script and '$("#scene")' in script and "innerWidth > 860" in script
+
+
+def test_the_sliders_say_how_long_a_check_takes(visitor):
+    page = visitor().get("/").text
+    hours = json.loads(html.unescape(re.search(r'data-hours="([^"]*)"', page)[1]))
+    assert list(hours) == ["50", "75", "100", "150", "200", "250", "300"] and hours["200"] == {"5": "17", "10": "11", "15": "8", "20": "7"}
+    assert hours["100"]["5"] == "8.5" and '<span id="hours">17</span>' in page and "approximate guess" in page
+    assert all(re.fullmatch(r"\d+(\.5)?", h) for x in hours.values() for h in x.values())  # the large letters have only digits and a point
+    assert "67%" not in page  # how many flags are still found: nobody has reviewed those
 
 
 def test_it_shows_nothing_of_the_exams(setup, visitor):  # noqa: F811

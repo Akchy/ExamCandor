@@ -61,7 +61,8 @@ user's rules and decisions here.
   was found side by side, with the decision below. The user chose this from three layouts, and that the recording is made bigger by dragging (no "Bigger" button).
 - **The public first page is built in `website/`** (the user, 26 December): the owl in the "Midnight" colours, chosen from several mockups, with little text.
   The same day the user had it changed: on a phone the owl is large, then looks over the edge of the pictures; on a computer there is a bit more text.
-  The user agreed that the measured 15.3 hours are shown in public. The address for "Ask for a demo" is one for now, and is set in
+  The user agreed that the measured time is shown in public. Since 27 December that part has two sliders,
+  students and seconds, with approximate times from the 15.5-hour run, and does not say how many flags are still found. The address for "Ask for a demo" is one for now, and is set in
   `website/compose.override.yaml` (on this computer only, not in Git).
 - **The professor chooses how often the check looks** (the user, 27 December): one picture
   every 5 (the default), 10, 15 or 20 seconds, with an approximate time and how many flags would still be found. The times are

@@ -283,7 +283,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
         """deleted: the exam that was just deleted. back: the one whose deletion was just undone"""
         user = request.state.user
         if not user:
-            return page(request, "front.html", demo=demo)
+            return page(request, "front.html", demo=demo, hours=checking.public())
         if user["role"] == "admin":
             return go("/accounts")
         with pool.connection() as c:

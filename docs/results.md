@@ -177,8 +177,6 @@ All runs took one picture every 5 seconds. What fewer pictures would change, **c
 
 ## Not done yet
 
-- **First page: both sliders, for people who do not use the site yet** (the user, 27 December): the seconds and the number of students, to see how
-  long a check takes. On hold until the user says so. `checking.compare` has the numbers. Mockup first.
 - Run the clip check or the new method on the full exam. Both give fewer false alarms but missed more.
 - Time the clip check with several users. A rough estimate is up to 7 more hours per exam on one GPU.
 - Judge each description three times and take the vote, to even out the changing answers. Suggested, not agreed.

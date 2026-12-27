@@ -189,5 +189,14 @@ each($("#how"), (t, dt) => {
 });
 $("#crowd").innerHTML = Array.from({ length: innerWidth > 860 ? 40 : 21 }, (_, i) => `<svg viewBox="7 7 50 52"><path d="M8 8c9 0 15 5 24 5s15-5 24-5v26a24 24 0 0 1-48 0z" fill="${["#3f69cd", "#2855c3", "#6485d3", "#1d3d8c"][i * 7 % 4]}"/><g class="lid">${owlEyes(i % 9 === 4 ? "#ffcf6b" : "#fff")}</g><path d="M32 37l5 6-5 7-5-7z" fill="#ffb636"/></svg>`).join("");
 const birds = $$("#crowd svg"); each($("#end"), t => birds.forEach((b, i) => { stare(b); b.classList.toggle("shut", !still && (t + i * 1.7) % 7 < .14); }));
+/* How long a check takes. The numbers come from the server: see checking.public */
+const took = JSON.parse($("#long").dataset.hours), sizes = Object.keys(took), paces = Object.keys(took[sizes[0]]), many = $("#many"), pace = $("#pace");
+function stops(box, input, words) { box.replaceChildren(...words.map((w, i) => { const b = document.createElement("button"); b.type = "button"; b.tabIndex = -1; b.textContent = w; b.style.left = `${100 * i / (words.length - 1)}%`; b.classList.toggle("on", i === Number(input.value)); b.addEventListener("click", () => { input.value = i; tell(); }); return b; })); }
+function tell() {
+  const n = sizes[many.value], s = paces[pace.value]; $("#hours").textContent = took[n][s]; $("#people").textContent = $("#manyis").textContent = n; $("#paceis").textContent = `${s} seconds`;
+  many.setAttribute("aria-valuetext", `${n} students, about ${took[n][s]} hours`); pace.setAttribute("aria-valuetext", `${s} seconds, about ${took[n][s]} hours`);
+  $("#cost").textContent = pace.value === "0" ? "The most thorough choice." : "Faster, but short moments are missed more often."; stops($("#manystops"), many, sizes); stops($("#pacestops"), pace, paces.map(x => `${x} s`));
+}
+for (const i of [many, pace]) i.addEventListener("input", tell); tell();
 next();
 }
