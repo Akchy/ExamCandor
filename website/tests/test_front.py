@@ -70,9 +70,36 @@ def test_who_is_logged_in_never_gets_it(visitor, pool):
 
 
 def test_the_demo_button_needs_an_address(pool, data, visitor):
-    assert "mailto:" not in visitor().get("/").text and "Tell us about your exam." not in visitor().get("/").text
+    assert "mailto:" not in visitor().get("/").text and "Or write to" not in visitor().get("/").text
     client = TestClient(create_app(pool, [SITE], data, demo="demo@example.edu"), base_url=SITE)
-    assert client.get("/").text.count('href="mailto:demo@example.edu?') == 3 and "Tell us about your exam." in client.get("/").text
+    assert client.get("/").text.count('href="mailto:demo@example.edu?') == 3 and 'id="mail">demo@example.edu<' in client.get("/").text
+    assert client.get("/").text.count("&amp;body=Number%20of%20students") == 3
     assert mail.demo_address({}) == "" and mail.demo_address({"DEMO_EMAIL": " Demo@Example.edu "}) == "demo@example.edu"
     with pytest.raises(SystemExit):
         mail.demo_address({"DEMO_EMAIL": 'x" onclick="y'})
+
+
+def test_browsers_keep_the_public_files_and_nothing_else(visitor, person):
+    client = visitor()
+    for name, rule in (("front.js", "no-cache"), ("front.css", "no-cache"), ("display.woff2", "public, max-age=2592000"), ("owl.webp", "public, max-age=2592000")):
+        res = client.get(f"/static/{name}")
+        assert res.status_code == 200 and res.headers["cache-control"] == rule
+        assert client.get(f"/static/{name}", headers={"If-None-Match": res.headers["etag"]}).status_code == 304
+    assert client.get("/static/front.js").headers["content-encoding"] == "gzip"
+    prof = person("prof", "professor")
+    for res in (client.get("/"), client.get("/login"), client.get("/static/review.js"), prof.get("/"), prof.get("/static/review.js")):
+        assert res.headers["cache-control"] == "no-store"
+    assert "content-encoding" not in prof.get("/").headers  # pages with data are never compressed
+
+
+def test_a_slow_device_gets_a_picture_of_the_owl(visitor):
+    """Only then is it loaded, so the page itself does not name it."""
+    script = (HERE / "static" / "front.js").read_text()
+    assert '"/static/owl.webp"' in script and "owl.webp" not in visitor().get("/").text
+    assert "if (!paint) freeze();" in script and "crawl >= 5 || heavy" in script
+
+
+def test_it_says_where_the_recordings_are_and_answers_plainly(visitor):
+    page = visitor().get("/").text
+    assert "The recordings stay home." in page and "outside AI service" in page and "No. It can miss a moment" in page
+    assert page.count("<details") == 4 and "[your answer" not in page

@@ -18,13 +18,14 @@ from fastapi.templating import Jinja2Templates
 from psycopg import DataError
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as AnyHTTPException
+from starlette.middleware.gzip import GZipMiddleware
 
 from . import accounts, checking, choices, deleted, exams, home, logbook, mail, pictures, recordings, review, share, upload
 from .accounts import Problem
 
 HERE = Path(__file__).parent
 PUBLIC = {"/login", "/welcome", "/static/shared.css", "/static/shared.js", "/static/style.css", "/static/boot.js", "/static/ui.js", "/static/welcome.js", "/static/password.js", "/static/inter.woff2", "/static/logo.svg",
-          "/static/front.css", "/static/front.js", "/static/display.woff2"}
+          "/static/front.css", "/static/front.js", "/static/display.woff2", "/static/owl.webp"}
 BEFORE_PASSWORD = {"/password", "/logout"}  # all that works until the first password is replaced
 HEADERS = {
     "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
@@ -119,7 +120,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
     with pool.connection() as c:
         exams.fill_blocked(c)
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
-    app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    app.mount("/static", GZipMiddleware(StaticFiles(directory=HERE / "static")), name="static")  # only these files are compressed, nothing with data in it
     pages = Jinja2Templates(directory=HERE / "templates")  # escapes everything it shows
     pages.env.filters.update(size=size, day=day, date=date)
     pages.env.globals["shortest"] = accounts.SHORTEST
@@ -160,6 +161,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
+        path = request.scope["path"]
         try:
             res = await checked(request, call_next)
         except Exception as exc:
@@ -168,6 +170,8 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
             res = page(request, "message.html", 500, title="Something went wrong", text="Try again, or ask the admin.")
         for k, v in (HEADERS | secure).items():
             res.headers[k] = v
+        if path in PUBLIC and path.startswith("/static/") and res.status_code in (200, 304):  # browsers may keep these. They ask whether code and styles changed
+            res.headers["Cache-Control"] = "public, max-age=2592000" if path.endswith((".woff2", ".webp")) else "no-cache"
         return res
 
     async def checked(request: Request, call_next):

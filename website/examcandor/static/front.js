@@ -27,14 +27,15 @@ const through = el => { const r = el.getBoundingClientRect(); return clamp(-r.to
 const leaning = $$(".btn").map(el => ({ el, x: 0, y: 0 }));
 each(document.body, () => { if (still || M.idle) return; for (const b of leaning) { const r = b.el.getBoundingClientRect(); if (r.bottom < -99 || r.top > innerHeight + 99) continue; const dx = M.x - (r.left + r.width / 2 - b.x), dy = M.y - (r.top + r.height / 2 - b.y), near = Math.abs(dx) < r.width / 2 + 50 && Math.abs(dy) < r.height / 2 + 50; b.x += ((near ? dx * .28 : 0) - b.x) * .18; b.y += ((near ? dy * .35 : 0) - b.y) * .18; b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`; } });
 
-/* A picture made by the graphics card. It gets coarser by itself on a slow computer */
+/* A picture made by the graphics card. It gets coarser by itself on a slow computer. heavy: even the coarsest is slow */
+let heavy = false;
 function shader(cv, frag) {
-  const g = cv.getContext("webgl", { alpha: true, antialias: false }); if (!g) { cv.insertAdjacentHTML("afterend", '<img src="/static/logo.svg" alt="" class="flat">'); cv.style.display = "none"; return () => {}; }
+  const g = cv.getContext("webgl", { alpha: true, antialias: false }); if (!g) return null;
   const p = g.createProgram(); for (const [k, s] of [[g.VERTEX_SHADER, "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}"], [g.FRAGMENT_SHADER, "precision highp float;uniform vec2 r;uniform float t;" + frag]]) { const o = g.createShader(k); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) console.error(g.getShaderInfoLog(o)); g.attachShader(p, o); }
   g.linkProgram(p); g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(p, 0, "a"); g.vertexAttribPointer(g.getAttribLocation(p, "a"), 2, g.FLOAT, false, 0, 0);
   const at = {}; let scale = Math.min(devicePixelRatio, innerWidth > 860 ? 1.5 : 2), slow = 16, last = 0;
   return values => {
-    const now = performance.now(); if (last && now - last < 400) slow = slow * .92 + (now - last) * .08; last = now; if (slow > 26 && scale > .45) { scale *= .8; slow = 16; }
+    const now = performance.now(); if (last && now - last < 400) slow = slow * .92 + (now - last) * .08; last = now; if (slow > 26 && scale > .45) { scale *= .8; slow = 16; } heavy = scale <= .45 && slow > 34;
     const w = Math.round(cv.clientWidth * scale), h = Math.round(cv.clientHeight * scale); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; g.viewport(0, 0, w, h); }
     for (const [n, v] of Object.entries({ r: [w, h], ...values })) { const l = at[n] ??= g.getUniformLocation(p, n), a = [].concat(v); g[`uniform${a.length}f`](l, ...a); } g.drawArrays(g.TRIANGLES, 0, 3);
   };
@@ -75,7 +76,7 @@ for (const w of $$(".wipe")) {
   const input = $("input", w), cut = v => { v = clamp(v, 4, 96); w.style.setProperty("--cut", v + "%"); input.value = v; };
   w.addEventListener("pointermove", e => { const r = w.getBoundingClientRect(); cut((e.clientX - r.left) / r.width * 100); }); input.addEventListener("input", () => cut(Number(input.value)));
 }
-const paint = shader($("#owl"), `
+const paint = shader($("#owl canvas"), `
 uniform vec2 m,o; uniform vec3 bg; const vec3 ow=vec3(.16,.34,.78),ir=vec3(1.,.70,.10),bk=vec3(1.,.62,.10); uniform float s,b,q,y0;
 mat2 R(float a){float c=cos(a),d=sin(a);return mat2(c,-d,d,c);}
 float sm(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
@@ -117,9 +118,14 @@ void main(){
   c*=c; vec3 k=c*(.42*ao*(vec3(.72)+bg*.6)+1.55*df*sh)+env(reflect(rd,N))*(gl*.35*ao+fr*.55*gl)+(bg*.8+.22)*fr*.4;
   k=k/(1.+k*.22); gl_FragColor=vec4(pow(k,vec3(.4545)),1.)*al;
 }`);
+/* Where the owl cannot be drawn, or makes the page slow, a picture of it takes its place. Only then is the picture loaded */
+let photo = null, crawl = 0, before = performance.now();
+function freeze() { if (photo) return; photo = new Image(); photo.alt = ""; photo.src = "/static/owl.webp"; photo.decode().then(() => { $("#owl canvas").style.display = "none"; $("#owl").append(photo); next(); }, () => {}); }
+function put({ o, s }) { const w = owl.clientWidth, h = owl.clientHeight, z = 1.5 * s * h; photo.style.width = `${z.toFixed(1)}px`; photo.style.transform = `translate(${(w / 2 + o[0] * h / 2 - z / 2).toFixed(1)}px,${(h / 2 - o[1] * h / 2 - z / 2).toFixed(1)}px)`; }
+if (!paint) freeze();
 /* On a computer: where the owl is in each part of the page: x, y, size, turned, and the colour behind it */
 const parts = $$(".part"), dark = [12, 18, 38], deep = [24, 36, 79], night = [7, 10, 21];
-const spots = [[0, -.27, .66, 0, dark], [-1.12, -.50, .46, .1, deep], [.92, -.02, .56, -.12, dark], [-.92, -.02, .56, .12, deep], [1.08, -.12, .60, -.12, dark], [1.08, -3.2, .60, 0, night]];
+const spots = [[0, -.27, .66, 0, dark], [-1.12, -.50, .46, .1, deep], [.92, -.02, .56, -.12, dark], [-.92, -.02, .56, .12, deep], [1.08, -.12, .60, -.12, dark], [-.92, -.02, .56, .12, deep], [1.08, -.12, .60, -.12, dark], [1.08, -3.2, .60, 0, night]];
 /* Each line of the title is as wide as fits, and grows towards the mouse */
 const lines = $$("h1 span"), fits = [100, 100];
 function fit() { lines.forEach((l, j) => { l.style.display = "inline-block"; const room = l.parentNode.clientWidth; let a = 50, b = 150; for (let n = 0; n < 9; n++) { const c = (a + b) / 2; l.style.setProperty("--s", c + "%"); if (l.offsetWidth > room) b = c; else a = c; } fits[j] = a; l.style.display = ""; }); }
@@ -149,7 +155,8 @@ each(document.body, (t, dt) => {
   const rgb = from[4].map((c, j) => Math.round(mix(c, to[4][j], k))).join(","); document.body.style.backgroundColor = `rgb(${rgb})`;
   const hx = spot ? spot.cx : at.x * innerHeight / 2 + innerWidth / 2, hy = spot ? spot.cy : innerHeight * (.5 - (at.y + .35 * at.s) / 2); gx += (clamp((M.x - hx) / innerWidth * 1.7, -1, 1) - gx) * go * 1.3; gy += (clamp((hy - M.y) / innerHeight * 1.5, -.9, .8) - gy) * go * 1.3;
   const blink = M.press > .35 || (!still && t % 5.3 < .13) ? 1 : 0; shut += (blink - shut) * Math.min(1, dt * 28); sq += (M.press - sq) * .3;
-  if (!spot || spot.seen) paint({ t, m: [gx, gy], o: [at.x, at.y], s: at.s, b: shut < .01 ? 0 : shut, q: sq, y0: at.t, bg: rgb.split(",").map(c => (c / 255) ** 1.6) });
+  const since = performance.now(); crawl = !still && since - before > 120 ? crawl + 1 : 0; before = since; if (crawl >= 5 || heavy) freeze();
+  const show = photo?.isConnected ? put : paint; if (show && (!spot || spot.seen)) show({ t, m: [gx, gy], o: [at.x, at.y], s: at.s, b: shut < .01 ? 0 : shut, q: sq, y0: at.t, bg: rgb.split(",").map(c => (c / 255) ** 1.6) });
   lines.forEach((l, j) => { const near = 1 - Math.min(1, Math.abs(M.y - (l.getBoundingClientRect().top + l.offsetHeight / 2)) / (innerHeight * .45)); l.style.setProperty("--s", (still ? fits[j] : mix(Math.max(50, fits[j] * .74), fits[j], ease(near))).toFixed(1) + "%"); });
 });
 const TAU = Math.PI * 2, scenes = [[0, "quiz"], [420, "notes"], [900, "shell"], [1500, "bot"], [1760, "quiz"], [2350, "shell"], [3250, "mail"], [3500, "quiz"], [4150, "notes"], [4750, "shell"], [5290, "over"], [5560, "quiz"], [6400, "shell"]];
@@ -157,10 +164,10 @@ const flags = [{ at: 1608, name: "AI chat is open" }, { at: 3372, name: "An emai
 function canvas(cv) { const c = cv.getContext("2d"), d = Math.min(devicePixelRatio, 2), w = Math.round(cv.clientWidth * d); if (cv.width !== w) cv.width = cv.height = w; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, w); c.translate(w / 2, w / 2); c.scale(w / 1000, w / 1000); return c; }
 /* A ring of ticks that rise where the mouse is */
 function ring(c, count, r, at, pull, tick) { for (let i = 0; i < count; i++) { const a = i / count * TAU, near = Math.exp(-((Math.atan2(Math.sin(a - at), Math.cos(a - at)) * 7) ** 2)) * pull, [len, wide, col] = tick(i, near), s = Math.sin(a), k = -Math.cos(a); c.strokeStyle = col; c.lineWidth = wide; c.beginPath(); c.moveTo(s * (r - len), k * (r - len)); c.lineTo(s * (r + near * 26), k * (r + near * 26)); c.stroke(); } }
-const dial = $("#dial"), cv = $("canvas", dial); let now = 0, aim = 0, held = 0, shown = "", spoke = null, pull = 0, tour = 0;
+const dial = $("#dial"), cv = $("canvas", dial); let used = false, now = 1608, aim = now, held = 0, shown = "", spoke = null, pull = 0, tour = 0;
 function hold(t) { t = ((t % 7200) + 7200) % 7200; const f = flags.find(f => Math.abs(f.at - t) < 95); return f ? f.at : t; }
-dial.addEventListener("pointermove", e => { const r = dial.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y) / r.width; if (d > .335 && d < .56) { aim = hold((Math.atan2(x, -y) / TAU + 1) % 1 * 7200); held = performance.now(); } });
-$("#turn").addEventListener("input", e => { aim = hold(Number(e.target.value)); held = performance.now(); next(); });
+for (const kind of ["pointermove", "pointerdown"]) dial.addEventListener(kind, e => { const r = dial.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y) / r.width; if (d > .335 && d < .56) { aim = hold((Math.atan2(x, -y) / TAU + 1) % 1 * 7200); held = performance.now(); used = true; } });
+$("#turn").addEventListener("input", e => { aim = hold(Number(e.target.value)); held = performance.now(); used = true; next(); });
 $("#ask").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; held = performance.now(); if (b.dataset.a) { spoke.says = b.dataset.a; const n = flags.find(f => !f.says); if (n) setTimeout(() => { aim = n.at; next(); }, still ? 0 : 450); } else flags.forEach(f => delete f.says); shown = ""; next(); });
 function face() {
   const f = flags.find(f => Math.abs(f.at - now) < 60), n = scenes.findLast(s => s[0] <= now)[1], key = n + (f ? f.at + (f.says || "") : "") + flags.every(f => f.says); $("#time").textContent = clock(now); if (key === shown) return; const focus = $("#ask").contains(document.activeElement); shown = key; spoke = f;
@@ -168,13 +175,14 @@ function face() {
   $("#ask").innerHTML = f ? ["Confirmed", "Dismissed", "Not sure"].map((a, i) => `<button type="button" data-a="${a}" aria-pressed="${f.says === a}">${["Confirm", "Dismiss", "Not sure"][i]}</button>`).join("") : all ? '<button type="button">Start again</button>' : ""; if (focus) $("#ask button")?.focus({ preventScroll: true });
 }
 each(dial, (t, dt) => {
+  held ||= performance.now();
   const free = performance.now() - held > 9000 && !$("#ask").matches(":hover") && !dial.contains(document.activeElement); if (free && !still) { tour += dt; if (tour > 3.2) { tour = 0; aim = (flags.find(f => f.at > now + 100) || flags[0]).at; } }
   let d = aim - now; if (d > 3600) d -= 7200; if (d < -3600) d += 7200; now = Math.abs(d) < 3 ? aim : ((now + d * (still ? 1 : 1 - Math.exp(-dt * (free ? 3 : 12)))) + 7200) % 7200; $("#turn").value = now; face();
   const r = dial.getBoundingClientRect(), mx = M.x - r.left - r.width / 2, my = M.y - r.top - r.height / 2, md = Math.hypot(mx, my) / r.width; pull += ((md < .62 && !M.idle ? 1 : .35) - pull) * .1; const c = canvas(cv), at = now / 7200 * TAU, near = M.idle ? at : Math.atan2(mx, -my);
   c.fillStyle = "#121b3c"; c.beginPath(); c.arc(0, 0, 384, 0, TAU); c.fill(); c.lineCap = "round";
   ring(c, 240, 452, near, pull, (i, n) => { const big = i % 60 === 0; return [(big ? 34 : i % 10 === 0 ? 24 : 15) + n * 30, big ? 4.5 : 2.6, i * 30 <= now ? "#fff" : "#80879e"]; });
   for (const f of flags) { const a = f.at / 7200 * TAU, live = spoke === f, w = live ? 15 : 10 + (f.says ? 0 : Math.sin(t * 3 + f.at) * 1.6); c.strokeStyle = f.says ? "#fff" : "#ffb636"; c.lineWidth = w; c.beginPath(); c.moveTo(Math.sin(a) * 398, -Math.cos(a) * 398); c.lineTo(Math.sin(a) * (live ? 484 : 464), -Math.cos(a) * (live ? 484 : 464)); c.stroke(); }
-  c.fillStyle = "#fff"; c.beginPath(); c.arc(Math.sin(at) * 384, -Math.cos(at) * 384, 13, 0, TAU); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 384, -TAU / 4, at - TAU / 4); c.stroke();
+  c.fillStyle = "#fff"; c.beginPath(); c.arc(Math.sin(at) * 384, -Math.cos(at) * 384, 22, 0, TAU); c.fill(); if (!used) { const z = still ? .5 : t * .7 % 1; c.strokeStyle = `rgba(255,255,255,${.8 * (1 - z)})`; c.lineWidth = 5; c.beginPath(); c.arc(Math.sin(at) * 384, -Math.cos(at) * 384, 22 + z * 34, 0, TAU); c.stroke(); } c.strokeStyle = "#fff"; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 384, -TAU / 4, at - TAU / 4); c.stroke();
 });
 /* The four steps: point at one, or wait and they go by themselves */
 const words = ["Copy in the recordings and say what is allowed. Every exam has its own rules.", "The AI goes through every student’s videos and marks the moments that may break your rules.", "People watch each marked moment and answer it, because the AI can be wrong.", "The professor sees what was confirmed, plays the recording and has the last word."], tabs = $$("#steps button"), panes = $$("#scene > div"), hot = [17, 40, 57];
@@ -198,5 +206,8 @@ function tell() {
   $("#cost").textContent = pace.value === "0" ? "The most thorough choice." : "Faster, but short moments are missed more often."; stops($("#manystops"), many, sizes); stops($("#pacestops"), pace, paces.map(x => `${x} s`));
 }
 for (const i of [many, pace]) i.addEventListener("input", tell); tell();
+/* The header comes along once the first button has gone */
+new IntersectionObserver(es => { const e = es.at(-1); $(".nav").classList.toggle("along", !e.isIntersecting && e.boundingClientRect.top < 0); }).observe($(".first .btn"));
+$("#copy")?.addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#mail").textContent); $("#copied").textContent = "Copied"; } catch { getSelection().selectAllChildren($("#mail")); $("#copied").textContent = "Selected. Now copy it."; } setTimeout(() => $("#copied").textContent = "", 2500); });
 next();
 }

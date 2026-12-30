@@ -1,5 +1,5 @@
 {# What people see before they log in. demo: the email address for demos, or nothing. No data from any exam is on it. #}
-{% macro ask(instead=False) %}{% if demo %}<a class="btn" href="mailto:{{ demo }}?subject=ExamCandor%20demo">Ask for a demo</a>{% elif instead %}<a class="btn" href="/login">Log in</a>{% endif %}{% endmacro %}
+{% macro ask(instead=False) %}{% if demo %}<a class="btn" href="mailto:{{ demo }}?subject=ExamCandor%20demo&amp;body=Number%20of%20students%3A%0D%0AHours%20of%20recording%20for%20each%20student%3A%0D%0ADate%20of%20the%20exam%3A%0D%0A">Ask for a demo</a>{% elif instead %}<a class="btn" href="/login">Log in</a>{% endif %}{% endmacro %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,10 +11,10 @@
 <script src="/static/front.js" defer></script>
 </head>
 <body>
-<canvas id="owl" aria-hidden="true"></canvas>
+<div id="owl" aria-hidden="true"><canvas></canvas></div>
 <header class="nav"><b><img src="/static/logo.svg" width="32" height="32" alt="">ExamCandor</b><a class="plain" href="/login">Log in</a>{{ ask() }}</header>
 <section class="part first"><h1><span>Nobody can</span><span>watch 400 hours.</span></h1><div class="low"><div><p class="lead"><b>This owl can.</b> It marks the moments in exam recordings that may break your rules.</p><p class="more">You add the videos and say what is allowed. Your reviewers look at the moments it marks, not at every hour.</p><div class="row">{{ ask(True) }}</div></div></div></section>
-<section class="part blue turn"><div><h2>Turn the exam.</h2><p class="lead">Two hours, three moments to look at.</p><p class="more">The ring is one student’s exam. Each orange mark is a moment that may break the rules. Go round the ring to see the screen at that time, and answer it yourself.</p></div>
+<section class="part blue turn"><div><h2>Two hours.<br>Three moments.</h2><p class="lead">The owl stopped here. What would you say?</p><p class="hint">Tap an orange mark for the next one.</p><p class="more">The ring is one student’s exam. Each orange mark is a moment that may break the rules. Go round the ring to see the screen at that time, and answer it yourself.</p></div>
   <div id="dial"><canvas aria-hidden="true"></canvas><div class="face"><div class="pic" id="pic" aria-hidden="true"></div><div class="read"><b id="time"></b><span id="say" role="status"></span></div><div class="ask" id="ask"></div></div><input type="range" id="turn" min="0" max="7199" step="30" value="0" aria-label="Turn through the exam"></div></section>
 <section class="part"><div><h2>It knows a tab from a chat.</h2><p class="more">A chat waiting in a background tab is not cheating. A chat open on the screen may be. The owl is told to look for an app in use, not just its name on the screen. Drag the line to compare.</p><div class="wipe"></div><div class="cap"><b>Background tab: fine</b><b>Open chat: flagged</b></div></div></section>
 <section class="part blue right how" id="how"><div><h2>It points. You decide.</h2><p class="more">The owl never says that a student cheated. It shows where to look, and people do the rest in four steps.</p>
@@ -26,11 +26,19 @@
 </div>
 <div id="steps" role="tablist" aria-label="The four steps"><i id="track"></i><button type="button" role="tab">Add</button><button type="button" role="tab">Check</button><button type="button" role="tab">Review</button><button type="button" role="tab">Decide</button></div>
 <p id="tell" class="lead"></p></div></section>
-<section class="part wide" id="long" data-hours="{{ hours | tojson | forceescape }}"><div><p class="count"><span id="hours">{{ hours[200][5] }}</span>&nbsp;h</p><h2>for <span id="people">200</span> students. All on your own server.</h2>
+<section class="part wide" id="long" data-hours="{{ hours | tojson | forceescape }}"><div><p class="count"><span id="hours">{{ hours[200][5] }}</span>&nbsp;h</p><h2>for <span id="people">200</span> students.</h2>
 <div class="tune"><label for="many"><span>Students</span><output id="manyis" for="many">200</output></label><input type="range" id="many" min="0" max="{{ hours | length - 1 }}" step="1" value="4" autocomplete="off"><div class="stops" id="manystops" aria-hidden="true"></div></div>
 <div class="tune"><label for="pace"><span>The owl looks every</span><output id="paceis" for="pace">5 seconds</output></label><input type="range" id="pace" min="0" max="3" step="1" value="0" autocomplete="off"><div class="stops" id="pacestops" aria-hidden="true"></div></div>
-<p id="cost" role="status">The most thorough choice.</p><p class="fine">An approximate guess, for two hours of recording per student and two graphics cards. It comes from one full run: 4,795 five-minute videos in 15.5 hours, looking every 5 seconds. No recording goes to an outside AI service.</p></div></section>
-<section class="part night" id="end"><div><h2>We are all eyes.</h2>{% if demo %}<p class="lead">Tell us about your exam.</p>{% endif %}<div class="row">{{ ask(True) }}</div></div><div class="crowd" id="crowd" aria-hidden="true"></div></section>
+<p id="cost" role="status">The most thorough choice.</p><p class="fine">An approximate guess, for two hours of recording per student and two graphics cards. It comes from one full run: 4,795 five-minute videos in 15.5 hours, looking every 5 seconds.</p></div></section>
+<section class="part blue right" id="home"><div><h2>The recordings stay home.</h2><p class="lead">The AI runs on your own server. No recording goes to an outside AI service.</p>
+<div class="house"><b>Your server</b><div class="rooms"><span>Recordings</span><i></i><span>The owl</span><i></i><span>Your reviewers</span></div></div>
+<ul class="facts"><li><b>Professors</b> see only their own exams.</li><li><b>Reviewers</b> see a student’s number, not the name.</li><li><b>The log</b> shows the admin who did what.</li></ul></div></section>
+<section class="part" id="answers"><div><h2>Straight answers.</h2><div class="qa">
+<details open><summary>Does it find everything?</summary><p>No. It can miss a moment, and some moments it marks turn out to be fine. That is why a person answers every mark.</p></details>
+<details><summary>Which recordings can we use?</summary><p>Screen recordings as video files, such as MP4, MOV or MKV, with one folder for each student.</p></details>
+<details><summary>What happens to them afterwards?</summary><p>They stay where they are. ExamCandor never deletes a video. You do that yourself, when you want to.</p></details>
+<details><summary>What do we need, and what does it cost?</summary><p>A server with graphics cards. Tell us how many students you have, and we will tell you what fits.</p></details></div></div></section>
+<section class="part night" id="end"><div><h2>We are all eyes.</h2>{% if demo %}<p class="lead">How many students, how many hours, and when?</p>{% endif %}<div class="row">{{ ask(True) }}</div>{% if demo %}<p class="write">Or write to <b id="mail">{{ demo }}</b><button type="button" id="copy">Copy</button><span id="copied" role="status"></span></p>{% endif %}</div><div class="crowd" id="crowd" aria-hidden="true"></div></section>
 <footer class="foot"><span>ExamCandor. A person always decides.</span><a href="/login">Log in</a></footer>
 </body>
 </html>

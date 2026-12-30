@@ -136,6 +136,11 @@ DEMO_EMAIL=demo@example.edu
 On a phone (up to 860 pixels wide) `perch()` in `front.js` places the owl, and `front.css` keeps the room for it above the two pictures.
 The longer texts (`class="more"`) show only on wider screens.
 
+The owl is drawn by the visitor's graphics chip. Where that is not possible or stays slow, `freeze()` in `front.js` shows `static/owl.webp` instead,
+a picture of the same owl that only those visitors load. If the owl's look changes, make that picture again: 1000 x 1000, `s` 1/1.5, `o` and `m` 0.
+Browsers may keep the public files in `static/`: fonts and the picture for 30 days (give a changed one a new name), code and styles after asking
+whether they changed. Files in `static/` are sent compressed. Pages are never kept or compressed.
+
 ## Commands
 
 **Start everything by itself.** The first time, stop a website that runs in a terminal with Ctrl+C.
