@@ -64,6 +64,10 @@ user's rules and decisions here.
   The user agreed that the measured time is shown in public. Since 27 December that part has two sliders,
   students and seconds, with approximate times from the 15.5-hour run, and does not say how many flags are still found. The address for "Ask for a demo" is one for now, and is set in
   `website/compose.override.yaml` (on this computer only, not in Git).
+- **Five changes to the first page are approved, not built yet** (the user, 30 December): a part "The recordings stay home"; the dial starts at a
+  marked moment and its marks can be tapped on a phone; the demo email has three questions, and its address is shown with "Copy"; "Straight answers";
+  and the header stays visible. The mockup is `website/mockups/public-suggestions.html`. On a slow device a still picture replaces the moving owl.
+  Still needed from the user: the answer about the server, the graphics cards and the price.
 - **The professor chooses how often the check looks** (the user, 27 December): one picture
   every 5 (the default), 10, 15 or 20 seconds, with an approximate time and how many flags would still be found. The times are
   for the exam's own recordings; comparing other numbers of students is behind a button. Do not use the word "suggested" there. Fixed once the check has begun.
