@@ -2,7 +2,7 @@
 
 import ast
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from examcandor import db, logbook, recordings
 from examcandor.pretend import Pretend
@@ -98,7 +98,7 @@ def test_older_pages_lose_nothing_and_repeat_nothing(setup, pool):
         assert "The newest 100 entries" in text or "Older entries" in text
         where["before"] = more[1].replace("%3A", ":").replace("%2B", "+").replace("%2F", "/")
     assert len(seen) == 250 and set(seen) == {f"n{i}" for i in range(250)}
-    assert "No older entries" in text and 'id="older"' not in text
+    assert "No other entries" in text and 'id="older"' not in text
 
 
 def test_each_part_says_its_days_so_that_the_page_can_join_them(setup, pool):
@@ -167,3 +167,18 @@ def test_entries_from_before_are_shown_too(setup, pool):
     got = [e[1] for e in said(setup.admin, who=setup.other.uid)]
     for x in ("Answered 1 flag of student 1", "Watched 1 video of student 2", "Changed what is allowed", "Shared the results with a link", "Opened a deleted student", "Something new"):
         assert x in got, x
+
+
+def test_the_period(setup, pool):
+    with pool.connection() as c:
+        db.log(c, setup.admin.uid, "account changed", subject=setup.rev.uid, at=datetime.now(timezone.utc) - timedelta(days=20))
+    says = lambda **f: setup.admin.get("/log", params=f).text  # noqa: E731
+    old = "Changed the details of rev"
+    assert old not in says() and "in the last 7 days" in says() and "Search all dates" in says()
+    assert old in says(period="30") and "in the last 30 days" in says(period="30")
+    text = says(period="all")
+    assert old in text and "Search all dates" not in text and "Clear the filters" in text
+    day = str((datetime.now() - timedelta(days=20)).date())
+    assert old in says(period="dates", **{"from": day, "to": day}) and old in says(**{"from": day, "to": day})  # an address from before
+    assert old not in says(period="7", **{"from": day, "to": day})  # what is chosen counts, not the hidden dates
+    assert old not in says(period="x")

@@ -45,6 +45,11 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
   A new reviewer gets a share of the students whose review has not begun; the students of one who is taken off go to the others.
 - **A new exam has four steps** (name and recordings, what is allowed, reviewers, start). They can be filled in while the recordings upload,
   and the check can start by itself when the upload is finished. A new exam can copy the settings of an earlier one.
+- **The admin's Overview** (`overview.py`, the first page): what needs an admin, with a button for each: a missing or unusable folder, one without a
+  professor, an exam that none of its professors can open, a one-time code that was not used, a nearly full disk, or a checking program that is not
+  running while videos wait. The menu shows how many on every page; for that it looks into the folders at most once a minute. Below it is the state of the server.
+- **An exam's panel** (`templates/exam_about.html`, `/current/<code>`): the admin sees whose it is and how large, changes its professors (also of an uploaded
+  exam), opens its log, or deletes it. The admin's own styles, with the compact phone view, are in `static/admin.css`.
 - **People** (the admin's page): full name, email, username, role and department. A new person gets a one-time code by email
   (8 characters, 3 days) and uses it at `/welcome` to choose a password: at least 12 characters, with a capital and a small letter, a number
   and a symbol, and without the username. If no email can be sent, the admin sees the code once.
@@ -60,6 +65,7 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
 - **The admin's log** (`logbook.py`, page Log): who did what and when, with search and filters. Every action written with `db.log` needs its
   words in `logbook.WORDS` (a test checks it). Its `detail` must hold no names of people or students, because entries cannot be deleted.
   Students appear only as numbers; what was found, answered or decided is not shown. Actions of the same kind less than an hour apart are one line.
+  It begins with the last 7 days, says so, and "Search all dates" leaves that (`logbook.PERIODS`).
   The page gets 100 lines at a time: `log.js` loads the next ones when the end comes near, and without it there is a "Show older" button.
 - **Several professors for one exam** (`exam_professors`): all have the same rights. The results say who decided, and nobody overwrites
   another's decision without having seen it.

@@ -1,10 +1,10 @@
-<dialog open aria-labelledby="boxtitle"><form method="post" action="/recordings/professors" class="inside"><input type="hidden" name="folder" value="{{ folder }}">
-  <header><div><h2 class="large" id="boxtitle">Professors of “{{ folder }}”</h2><p class="soft">All of them can do the same: change the settings, choose reviewers, review, decide and share.</p></div></header>
+<dialog open aria-labelledby="boxtitle"><form method="post" action="{{ to }}" class="inside">{% if folder %}<input type="hidden" name="folder" value="{{ folder }}">{% endif %}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <header><div><h2 class="large" id="boxtitle">Professors of “{{ about }}”</h2><p class="soft">All of them can do the same: change the settings, choose reviewers, review, decide and share.</p></div></header>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   {% if now or others %}<input type="search" id="findprofessor" placeholder="Name" aria-label="Search professors" autocomplete="off">
   <fieldset class="options pickers"><legend class="hide">Professors</legend>
     {% for p in now %}<label><input type="checkbox" name="professor" value="{{ p.id }}" checked><span><b>{{ who(p.shown, p.removed) }}</b>{% if p.department %}<small>{{ p.department }}</small>{% endif %}</span></label>{% endfor %}
     {% for p in others %}<label><input type="checkbox" name="professor" value="{{ p.id }}"><span><b>{{ p.shown }}</b>{% if p.department %}<small>{{ p.department }}</small>{% endif %}</span></label>{% endfor %}</fieldset>
   {% else %}<p>There are no professors yet. <a href="/accounts/new">Add a person</a> first.</p>{% endif %}
-  <div class="row"><button class="main">Save</button><a class="button" href="/recordings" data-close>Cancel</a></div>
+  <div class="row"><button class="main">Save</button><a class="button" href="{{ home }}" data-close>Cancel</a></div>
 </form></dialog>

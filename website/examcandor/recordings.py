@@ -121,7 +121,7 @@ def _scan(folder: Path) -> dict | None:
     return {**f, "ok": bool(f["videos"]) and not (f["copying"] or f["locked"] or f["odd"])}
 
 
-def _folders(files: Files) -> list[Path]:
+def folders(files: Files) -> list[Path]:
     try:
         return sorted((d for d in files.recordings.iterdir() if d.is_dir() and not d.is_symlink() and not d.name.startswith(".")), key=lambda d: natural(d.name))
     except OSError:
@@ -132,28 +132,44 @@ def waiting(c, files: Files, user: dict) -> list[dict]:
     """The folders that this professor may use for a new exam"""
     its = {r["folder"] for r in c.execute("SELECT folder FROM folder_professors p WHERE user_id = %s AND NOT EXISTS "
                                           "(SELECT 1 FROM exams WHERE source = p.folder)", [user["id"]])}
-    return [f for d in _folders(files) if d.name in its and (f := _scan(d))]
+    return [f for d in folders(files) if d.name in its and (f := _scan(d))]
+
+
+def used(c) -> list[dict]:
+    """The folders that an exam uses, also a deleted one"""
+    return c.execute(
+        f"SELECT e.source AS name, e.name AS exam, e.deleted_at IS NOT NULL AS deleted, {exams.PROFESSORS}, count(DISTINCT s.id) AS students, count(v.id) AS videos, coalesce(sum(v.bytes), 0)::bigint AS bytes "
+        "FROM exams e LEFT JOIN students s ON s.exam_id = e.id LEFT JOIN videos v ON v.student_id = s.id WHERE e.source IS NOT NULL GROUP BY e.id").fetchall()
 
 
 def everything(c, files: Files) -> list[dict]:
     """All folders, for the admins: what waiting gives, with professors, and exam if one uses it. gone: an exam uses it, but it is missing.
     Names of students are left out."""
-    there = _folders(files)
+    there = folders(files)
     # Somebody chosen for a folder that is gone must not get the next folder with the same name.
     c.execute("DELETE FROM folder_professors WHERE folder <> ALL(%s)", [[_readable(d.name) for d in there]])
-    used = {e["name"]: e for e in c.execute(
-        f"SELECT e.source AS name, e.name AS exam, e.deleted_at IS NOT NULL AS deleted, {exams.PROFESSORS}, count(DISTINCT s.id) AS students, count(v.id) AS videos, coalesce(sum(v.bytes), 0)::bigint AS bytes "
-        "FROM exams e LEFT JOIN students s ON s.exam_id = e.id LEFT JOIN videos v ON v.student_id = s.id WHERE e.source IS NOT NULL GROUP BY e.id")}
+    its = {e["name"]: e for e in used(c)}
     free = [{**f, "students": len(f["students"]), "empty": len(f["empty"]), "professors": professors(c, f["name"])}
-            for d in there if d.name not in used and (f := _scan(d))]
+            for d in there if d.name not in its and (f := _scan(d))]
     names = {d.name for d in there}
-    return sorted([*free, *({**e, "professors": e["professors"] or [], "gone": e["name"] not in names} for e in used.values())], key=lambda f: natural(f["name"]))
+    return sorted([*free, *({**e, "professors": e["professors"] or [], "gone": e["name"] not in names} for e in its.values())], key=lambda f: natural(f["name"]))
 
 
 def professors(c, folder: str) -> list[dict]:
     """The professors of this folder, or of the exam that uses it: [{id, shown, department, removed}]"""
     return c.execute("SELECT u.id, u.shown, u.department, u.removed_at IS NOT NULL AS removed FROM users u WHERE u.id IN (SELECT user_id FROM folder_professors WHERE folder = %s "
                      "UNION SELECT p.user_id FROM exam_professors p JOIN exams e ON e.id = p.exam_id WHERE e.source = %s) ORDER BY u.shown", [folder, folder]).fetchall()
+
+
+def of_exam(c, exam_id: str) -> list[dict]:
+    """The same for an exam, which may have uploaded videos instead of a folder"""
+    return c.execute("SELECT u.id, u.shown, u.department, u.removed_at IS NOT NULL AS removed FROM exam_professors p JOIN users u ON u.id = p.user_id "
+                     "WHERE p.exam_id = %s ORDER BY u.shown", [exam_id]).fetchall()
+
+
+def possible(c) -> list[dict]:
+    """The professors an admin can choose from"""
+    return c.execute("SELECT id, shown, department FROM users WHERE role = 'professor' AND active ORDER BY shown").fetchall()
 
 
 def choose_professors(c, files: Files, admin: dict, folder: str, chosen: list[str]) -> None:
@@ -163,22 +179,37 @@ def choose_professors(c, files: Files, admin: dict, folder: str, chosen: list[st
     c.execute("SELECT pg_advisory_xact_lock(3)")  # after the exam, in the same order as take
     if not exam and using():
         raise Problem("A professor has just used this folder. Try again.")
-    if not exam and folder not in {d.name for d in _folders(files)}:
+    if not exam and folder not in {d.name for d in folders(files)}:
         raise Problem("That folder is no longer there.")
-    before, chosen = {p["id"] for p in professors(c, folder)}, set(chosen)
+    if exam:
+        return _set_professors(c, admin, exam["id"], "", chosen)
+    _set_professors(c, admin, None, folder, chosen)
+
+
+def choose_for_exam(c, admin: dict, exam_id: str, chosen: list[str]) -> bool | None:
+    """The same for one exam, also one with uploaded videos. None if there is no such exam, or it was deleted"""
+    if not c.execute("SELECT 1 FROM exams WHERE id = %s AND deleted_at IS NULL FOR UPDATE", [exam_id]).fetchone():
+        return None
+    _set_professors(c, admin, exam_id, "", chosen)
+    return True
+
+
+def _set_professors(c, admin: dict, exam_id: str | None, folder: str, chosen: list[str]) -> None:
+    """Of an exam, or of a folder that no exam uses"""
+    table, column, its = ("exam_professors", "exam_id", exam_id) if exam_id else ("folder_professors", "folder", folder)
+    before, chosen = {r["user_id"] for r in c.execute(f"SELECT user_id FROM {table} WHERE {column} = %s", [its])}, set(chosen)
     active = {u["id"] for u in c.execute("SELECT id FROM users WHERE role = 'professor' AND active")}
     if not chosen <= active | before:
         raise Problem("One of those professors no longer exists.")
-    if exam and not chosen & active:
-        raise Problem("Choose at least one active professor. An exam uses this folder, and nobody could open it.")
-    table, column, its = ("exam_professors", "exam_id", exam["id"]) if exam else ("folder_professors", "folder", folder)
-    about = {} if exam else {"folder": folder}
+    if exam_id and not chosen & active:
+        raise Problem("Choose at least one active professor. Otherwise nobody could open the exam.")
+    about = {} if exam_id else {"folder": folder}
     for uid in before - chosen:
         c.execute(f"DELETE FROM {table} WHERE {column} = %s AND user_id = %s", [its, uid])
-        log(c, admin["id"], "professor taken off", exam and exam["id"], uid, **about)
+        log(c, admin["id"], "professor taken off", exam_id, uid, **about)
     for uid in chosen - before:
         c.execute(f"INSERT INTO {table} VALUES (%s, %s)", [its, uid])
-        log(c, admin["id"], "professor chosen", exam and exam["id"], uid, **about)
+        log(c, admin["id"], "professor chosen", exam_id, uid, **about)
 
 
 def take(c, files: Files, user: dict, exam_id: str, name: str) -> None:

@@ -16,7 +16,7 @@
     if (older) { $("end").innerHTML = "<i></i>Loading older entries…"; watch.observe($("end").firstChild); }
     const n = $("entries").querySelectorAll(".entry").length;
     if (!new URLSearchParams(location.search).get("before"))
-      $("count").textContent = older ? `The newest ${n.toLocaleString("en")} entries. Scroll down for older ones.` : `${n.toLocaleString("en")} ${n === 1 ? "entry" : "entries"}`;
+      $("count").textContent = older ? `The newest ${n.toLocaleString("en")} entries ${$("count").dataset.in}. Scroll down for older ones.` : `${n.toLocaleString("en")} ${n === 1 ? "entry" : "entries"} ${$("count").dataset.in}`;
   };
   const more = async () => {
     if (busy || !older) return;
@@ -53,7 +53,7 @@
     history.replaceState(null, "", at);
     ready(); place();
   };
-  form.addEventListener("input", e => { clearTimeout(timer); timer = setTimeout(show, e.target.name === "q" ? 250 : 0); });
+  form.addEventListener("input", e => { if (e.target.id === "period") for (const x of form.querySelectorAll(".own")) x.hidden = e.target.value !== "dates"; clearTimeout(timer); timer = setTimeout(show, e.target.name === "q" ? 250 : 0); });
   form.addEventListener("submit", e => { e.preventDefault(); clearTimeout(timer); show(); });
   ready();
 }

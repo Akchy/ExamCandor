@@ -7,7 +7,7 @@
   const shut = box => {
     const close = box.querySelector("a[data-close]"), home = box.dataset.home || close.pathname + close.search;
     box.remove();
-    if (/\/(delete|share|students\/.+|recordings\/professors|deleted\/.+\/remove)$/.test(location.pathname)) history.replaceState(null, "", home);
+    if (/\/(delete|share|students\/.+|current\/[^/]+(\/professors)?|recordings\/professors|deleted\/.+\/remove)$/.test(location.pathname)) history.replaceState(null, "", home);
   };
   const ready = box => {
     box.removeAttribute("open");
@@ -49,12 +49,6 @@
   });
   document.addEventListener("click", async e => {
     if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    const copy = e.target.closest("[data-copy]");
-    if (copy) {
-      const from = $(copy.dataset.copy), said = ok => { copy.textContent = ok ? "Copied" : "Press Ctrl+C to copy"; };
-      from.select();
-      return navigator.clipboard ? navigator.clipboard.writeText(from.value).then(() => said(true), () => said(false)) : said(false);
-    }
     const close = e.target.closest("[data-close]"), link = e.target.closest("[data-box]");
     if (close) { e.preventDefault(); shut(close.closest("dialog")); }
     if (!link) return;

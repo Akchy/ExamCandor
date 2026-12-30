@@ -172,6 +172,8 @@ body:not(.app) main.ended { max-width:480px; min-height:0; justify-content:flex-
 /* 5 seconds to undo a deletion. The line runs down, and then all of it goes. The time is also in deleted.py. */
 .undo { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:30; width:max-content; max-width:calc(100vw - 32px); display:flex; align-items:center; gap:10px 20px; padding:12px 12px 12px 20px; border-radius:12px; background:var(--main); color:var(--onmain); box-shadow:0 6px 24px rgb(0 0 0 / .25); overflow:hidden; animation:gone 0s 5s forwards; } @keyframes gone { to { visibility:hidden; } }
 .undo button { min-height:40px; flex:none; } .undo i { position:absolute; left:0; bottom:0; height:4px; width:100%; background:var(--accent); transform-origin:left; animation:runs 5s linear forwards; } @keyframes runs { to { transform:scaleX(0); } }
+.number { min-width:24px; padding:1px 8px; border-radius:99px; background:var(--card); border:1px solid var(--edge); color:var(--soft); font-size:13px; font-weight:600; line-height:1.4; text-align:center; font-variant-numeric:tabular-nums; } .number.amber { background:var(--warnbg); border-color:transparent; color:var(--warn); }
+.tabs a:has(.number) { display:flex; align-items:center; gap:8px; }
 /* The admin's list of exams */
 .allexams small { display:block; } .allexams td:nth-child(2) { min-width:130px; } .allexams td:nth-child(3) { min-width:200px; } .allexams td:nth-child(4):not(:has(.button)) { white-space:nowrap; } .allexams td .row { flex-wrap:nowrap; } .allexams td :is(button, .button) { white-space:nowrap; } #leftover .path { margin-top:4px; }
 @media (max-width:800px) { /* each exam is a block, with nothing to scroll sideways */

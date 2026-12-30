@@ -1,10 +1,12 @@
 {% extends "base.html" %}{% from "parts.html" import n, who %}{% from "icons.html" import icon %}
 {% block title %}Recordings{% endblock %}
 {% block content %}
-<div><h1>Recordings</h1><p class="soft">Copy each exam into this folder on the server, as one folder with one folder per student in it. Then choose its professors.</p><code class="path">{{ where }}</code></div>
+<div><h1>Recordings</h1><p class="soft">Copy each exam into this folder on the server, as one folder with one folder per student in it. Then choose its professors.</p><div class="pathrow"><code class="path" id="where">{{ where }}</code><button type="button" data-copy="where">Copy</button></div></div>
 <section class="card flush folders" id="folders" aria-label="Folders"><header><div><h3>Folders</h3><small id="looked" role="status">{{ n(folders | length, "folder") }}</small></div>
   <a class="button" href="/recordings" data-refresh>{{ icon("turn") }}Refresh</a></header>
-{% for f in folders %}{% set used = f.exam is defined %}<div class="folder">{{ icon("folder", 24) }}<div><b>{{ f.name }}</b><small>{{ n(f.students, "student") }}{{ " so far" if f.copying }}, {{ n(f.videos, "video") }}, {{ f.bytes | size }}</small>
+{% if folders %}{% for title, hint, its in (("Needs you", "", folders | selectattr("todo") | list), ("Waiting for a professor", "They can use it for a new exam", folders | rejectattr("todo") | selectattr("exam", "undefined") | list), ("In use", "Do not rename or change these folders", folders | rejectattr("todo") | selectattr("exam", "defined") | list)) if its %}
+<h3 class="grouphead"><span>{{ title }}</span><span class="number{{ " amber" if loop.first and title == "Needs you" }}">{{ its | length }}</span>{% if hint %}<small>{{ hint }}</small>{% endif %}</h3>
+{% for f in its %}{% set used = f.exam is defined %}<div class="folder">{{ icon("folder", 24) }}<div><b>{{ f.name }}</b><small>{{ n(f.students, "student") }}{{ " so far" if f.copying }}, {{ n(f.videos, "video") }}, {{ f.bytes | size }}</small>
   {% if used %}<small>In use: exam “{{ f.exam }}”{{ " (deleted)" if f.deleted }}</small>{% endif %}
   {% if f.gone %}<p class="error">This folder is missing. Put it back under the same name, or its videos cannot be played or checked.</p>
   {% elif f.copying %}<p class="warnline">Still being copied.</p>
@@ -13,9 +15,10 @@
   {% if not f.videos %}<p class="error">No videos were found inside student folders.</p>{% elif f.empty %}<p class="warnline">{{ n(f.empty, "student") }} {{ "has" if f.empty == 1 else "have" }} no videos.</p>{% endif %}
   {% if f.loose %}<p class="warnline">{{ n(f.loose, "video") }} {{ "is" if f.loose == 1 else "are" }} not inside a student's folder and will be left out.</p>{% endif %}{% endif %}</div>
   <div class="by">{% for p in f.professors %}{{ who(p.shown, p.removed) }}{{ ", " if not loop.last }}{% else %}<span class="soft">No professor yet, so nobody sees it</span>{% endfor %}</div>
-  {% if not f.odd %}<a class="button{{ " main" if not f.professors }}" href="/recordings/professors?{{ {"folder": f.name} | urlencode }}" data-box aria-label="{{ "Change the professors" if f.professors else "Choose professors" }} of {{ f.name }}">{{ "Change" if f.professors else "Choose professors" }}</a>{% endif %}</div>
-{% else %}<div class="folder"><div><b>No folder is here yet</b><p class="soft">Copy an exam into the folder above, then press Refresh.</p></div></div>{% endfor %}</section>
-<p class="soft">The website only reads these folders. It never moves, renames or deletes anything in them. Do not rename or change a folder that is in use. When an exam was removed for good on the Exams page, delete its folder here yourself.</p>
+  {% if not f.odd %}<a class="button{{ " main" if not f.professors }}" href="/recordings/professors?{{ {"folder": f.name} | urlencode }}" data-box aria-label="{{ "Change the professors" if f.professors else "Choose professors" }} of {{ f.name }}">{{ "Change professors" if f.professors else "Choose professors" }}</a>{% endif %}</div>
+{% endfor %}{% endfor %}
+{% else %}<div class="folder"><div><b>No folder is here yet</b><p class="soft">Copy an exam into the folder above, then press Refresh.</p></div></div>{% endif %}</section>
+<p class="soft">The website only reads these folders. It never moves, renames or deletes anything in them. When an exam was removed for good on the Exams page, delete its folder here yourself.</p>
 {% if box %}{% include box %}{% endif %}
 {% endblock %}
 {% block script %}<script src="/static/exam.js" defer></script><script src="/static/folders.js" defer></script>{% endblock %}

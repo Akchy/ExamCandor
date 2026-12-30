@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% from "parts.html" import n, bar, code_card %}{% from "icons.html" import icon %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<div><h1>Overview</h1><p class="soft">{% if needs %}{{ n(needs | length, "thing") }} {{ "needs" if needs | length == 1 else "need" }} you.{% else %}Nothing needs you.{% endif %}</p></div>
+{% if code %}{{ code_card(code, code_for, code_why, site) }}{% endif %}
+{% if did %}<p class="said" role="status" data-once>{{ did }}</p>{% endif %}
+{% if needs %}<section class="card flush waiting" aria-label="What needs you">{% set first = needs | selectattr("button") | first %}{% for x in needs %}
+<div class="todo">{{ icon("alert", 22) }}<div><b>{{ x.title }}</b><p class="soft">{{ x.text }}</p></div>
+  {% if x.post %}<form method="post" action="{{ x.to }}"><input type="hidden" name="back" value="overview"><button {% if x is sameas first %}class="main"{% endif %} aria-label="{{ x.button }}: {{ x.title }}">{{ x.button }}</button></form>
+  {% elif x.button %}<a class="button{{ " main" if x is sameas first }}" href="{{ x.to }}{% if x.folder %}?{{ {"folder": x.folder, "back": "overview"} | urlencode }}{% endif %}" {% if x.box %}data-box{% endif %} aria-label="{{ x.button }}: {{ x.title }}">{{ x.button }}</a>{% endif %}</div>{% endfor %}</section>
+{% else %}<section class="card quiet empty"><h2 class="large">All done</h2><p class="soft">New things appear here by themselves: a folder without a professor, a missing folder, an exam that nobody can open, a code that was not used, or a checking program that stopped.</p></section>{% endif %}
+<section class="card server"><h2>The server</h2>
+  <p><b>Checking program</b>{% if server.worker %}<span class="pill green">Running</span>{% else %}<span class="pill">Not running</span>{% endif %}</p>
+  <p><span><b>AI model</b> <span class="soft">Starts by itself when videos are waiting</span></span>{% if server.model %}<span class="pill green">Running</span>{% else %}<span class="pill">Off</span>{% endif %}</p>
+  {% for d in server.disks %}<p><span>{% if d.name %}<b>{{ d.name }}:</b> {% endif %}<b>{{ d.free | size }} free</b> of {{ d.total | size }}</span>{% if loop.last and server.more is not none %}<span class="soft">{% if server.more %}Enough for about {{ n(server.more, "more exam") }} of 200 students{% else %}Not enough for another exam of 200 students{% endif %}</span>{% endif %}</p>{{ bar(d.percent, "red" if server.full and not d.name else "blue") }}{% endfor %}
+  <p class="soft">Below {{ least // 1000000000 }} GB, professors can no longer add recordings.</p></section>
+{% if box %}{% include box %}{% endif %}
+{% endblock %}
+{% block script %}<script src="/static/exam.js" defer></script>{% endblock %}

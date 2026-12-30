@@ -1,0 +1,11 @@
+{# An exam as an admin sees it: whose it is and how large, never what is in it #}
+{% set alone = locked(exam) %}<dialog open class="side" aria-labelledby="boxtitle"><div class="inside">
+  <header><div><h2 class="large" id="boxtitle">{{ exam.name }}</h2><span class="soft">Made {{ (exam.created_at | day).replace("T", "t").replace("Y", "y") }}</span></div><a class="plain" href="/exams" data-close aria-label="Close">{{ icon("close") }}</a></header>
+  {% if alone %}<section class="advice"><div><b>Nobody can open this exam.</b><p>{{ "Its professors cannot log in any more." if exam.professors else "It has no professor." }} Choose somebody who takes over.</p></div></section>{% endif %}
+  <div class="group"><div class="spread"><h3>Professors</h3><a class="button{{ " main" if alone }}" href="/current/{{ exam.id }}/professors" data-box>{{ "Choose" if alone else "Change" }}</a></div>
+    {% if exam.professors %}<div class="card flush people">{% for p in exam.professors %}<div class="personrow"><span class="face" aria-hidden="true">{{ initials(p.shown) }}</span><span><b>{{ who(p.shown, p.removed) }}</b>{% if not p.active and not p.removed %}<small>Disabled</small>{% endif %}</span></div>{% endfor %}</div>{% endif %}</div>
+  <dl class="facts"><dt>Holds</dt><dd>{{ n(exam.students, "student") ~ ", " ~ n(exam.videos, "video") if exam.videos else "No recordings yet" }}</dd>
+    {% if exam.videos %}<dt>Size</dt><dd>{{ exam.bytes | size }}</dd><dt>Recordings</dt><dd>{% if exam.source %}In the folder “{{ exam.source }}”{% elif exam.files == "uploading" %}Upload not finished{% else %}Uploaded by a professor{% endif %}</dd>{% endif %}
+    <dt>Log</dt><dd><a href="/log?{{ {"exam": exam.id, "period": "all"} | urlencode }}">What happened with this exam</a></dd></dl>
+  <div class="row danger"><a class="button bad" href="/current/{{ exam.id }}/delete" data-box>Delete the exam…</a></div>
+</div></dialog>

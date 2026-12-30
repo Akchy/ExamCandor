@@ -67,7 +67,7 @@ user's rules and decisions here.
 - **The first page has five additions** (the user, 30 December): a part "The recordings stay home"; the dial starts at a marked moment and its marks
   can be tapped on a phone; the demo email has three questions, and its address is shown with "Copy"; "Straight answers", which says openly that it
   can miss a moment, and has nothing about the server or the price (the user had that removed); and the header stays visible. On a slow device a still picture replaces the moving owl.
-- **The admin's pages get a new design** (the user, 30 December): approved, **not built yet**. The mockup is `website/mockups/admin-final.html`.
+- **The admin's pages have a new design, built in `website/`** (the user, 30 December). The mockup is `website/mockups/admin-final.html`.
   An Overview comes first: what needs the admin, with a button for each, and the server (checking program, AI model, free space). An exam opens
   in a side panel with its professors, which can be changed also for uploaded exams, its log, and Delete at the bottom. Folders are in three
   groups: Needs you, Waiting for a professor, In use. On a phone each person is a block. The log has one Period choice with "Search all dates".

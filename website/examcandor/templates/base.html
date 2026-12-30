@@ -1,13 +1,13 @@
-{% from "icons.html" import icon %}<!DOCTYPE html>
+{% from "icons.html" import icon %}{% from "parts.html" import initials %}<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{% endblock %} · ExamCandor</title>
 <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 <script src="/static/boot.js"></script>
-<link rel="stylesheet" href="/static/style.css">{% block style %}{% endblock %}
+<link rel="stylesheet" href="/static/style.css">{% if user and user.role == "admin" %}<link rel="stylesheet" href="/static/admin.css">{% endif %}{% block style %}{% endblock %}
 </head>
-<body{% if user %} class="app"{% endif %}>
+<body{% if user %} class="app{{ " admin" if user.role == "admin" }}"{% endif %}>
 {% if user %}
 {% set at = request.url.path %}
 <nav id="menu" aria-label="Main">
@@ -18,6 +18,7 @@
   {% elif user.role == "reviewer" %}
   <a class="item" href="/" title="Your reviews" {% if at == "/" %}aria-current="page"{% endif %}>{{ icon("home") }}<span>Your reviews</span></a>
   {% else %}
+  <a class="item" href="/" title="Overview" {% if at == "/" %}aria-current="page"{% endif %}>{{ icon("home") }}<span>Overview</span>{% if waiting %}<span class="count" aria-label="{{ waiting }} waiting">{{ waiting }}</span>{% endif %}</a>
   <a class="item" href="/accounts" title="People" {% if at.startswith("/accounts") %}aria-current="page"{% endif %}>{{ icon("people") }}<span>People</span></a>
   <a class="item" href="/exams" title="Exams" {% if at == "/exams" or at.startswith(("/deleted", "/current")) %}aria-current="page"{% endif %}>{{ icon("exam") }}<span>Exams</span></a>
   <a class="item" href="/recordings" title="Recordings" {% if at.startswith("/recordings") %}aria-current="page"{% endif %}>{{ icon("folder") }}<span>Recordings</span></a>
@@ -30,7 +31,7 @@
   <div class="bottom">
     <button type="button" id="theme" class="item" title="Light, dark, or the same as your computer">{{ icon("theme") }}<span>Theme: <b id="themename">Auto</b></span></button>
     <a class="item" href="/password" title="Change password" {% if at == "/password" %}aria-current="page"{% endif %}>{{ icon("key") }}<span>Change password</span></a>
-    <div class="who"><span class="face" aria-hidden="true">{{ user.shown[:2] | upper }}</span><span class="name">{{ user.shown }}<small>{{ user.role | capitalize }}</small></span>
+    <div class="who"><span class="face" aria-hidden="true">{{ initials(user.shown) }}</span><span class="name">{{ user.shown }}<small>{{ user.role | capitalize }}</small></span>
     <form method="post" action="/logout"><button class="plain" aria-label="Log out" title="Log out">{{ icon("out") }}</button></form></div>
   </div>
 </nav>

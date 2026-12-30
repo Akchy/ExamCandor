@@ -40,6 +40,15 @@
   if (once.length) history.replaceState(null, "", location.pathname + (/[?&]deleted=1(&|$)/.test(location.search) ? "?deleted=1" : ""));
   for (const x of once) if (x.matches(".said")) setTimeout(() => x.remove(), 6000);
 
+  // Copy what is in a field, or in another element
+  document.addEventListener("click", e => {
+    const copy = e.target.closest("[data-copy]"), from = copy && $(copy.dataset.copy);
+    if (!from) return;
+    const said = ok => { copy.textContent = ok ? "Copied" : "Press Ctrl+C to copy"; };
+    if (from.select) from.select(); else getSelection().selectAllChildren(from);
+    navigator.clipboard ? navigator.clipboard.writeText(from.value ?? from.textContent).then(() => said(true), () => said(false)) : said(false);
+  });
+
   addEventListener("hashchange", show);
   document.addEventListener("steps", show);
   show();

@@ -74,12 +74,12 @@ def test_what_the_admin_sees_of_an_exam(setup):
     for p in (setup.prof, setup.rev):
         assert p.get("/exams").status_code == 404
     text = setup.admin.get("/exams").text
-    assert "Networks 1" in text and "3 students, " in text and "in the folder “December”" in text and "Current 1" in text and "Deleted 0" in text
+    assert "Networks 1" in text and "3 students, " in text and "in the folder “December”" in text and "Current <span class=\"number\">1<" in text and "Deleted <span class=\"number\">0<" in text
     for x in ("Ann One", "Bob Two", "onfirmed", "mail", setup.s1, f'href="{setup.exam}"', "/deleted/", "Remove for good"):
         assert x not in text, x
     setup.prof.post(f"{setup.exam}/delete", data={"name": "Networks 1"})
     text = setup.admin.get("/exams?deleted=1").text
-    assert "Networks 1" in text and "by prof" in text and "Deleted 1" in text and "Ann One" not in text and "Networks 1" not in setup.admin.get("/exams").text
+    assert "Networks 1" in text and "by prof" in text and "Deleted <span class=\"number\">1<" in text and "Ann One" not in text and "Networks 1" not in setup.admin.get("/exams").text
     assert "exam “Networks 1” (deleted)" in setup.admin.get("/recordings").text
     for x in ("", "x' OR 1=1"):
         assert setup.admin.get("/exams", params={"did": "back", "exam": x, "removing": x}).status_code == 200
@@ -108,7 +108,7 @@ def test_an_admin_deletes_it_when_a_professor_asks(setup, pool, in_time):
     assert "Nothing was deleted" in setup.admin.post(at, data={"name": "x"}).text and setup.prof.get(setup.exam).status_code == 200
     where = setup.admin.post(at, data={"name": "Networks 1"}).headers["location"]
     text = setup.admin.get(where).text
-    assert "“Networks 1” was deleted." in text and "Deleted 1" in text and "data-then" not in text and setup.admin.get(at).status_code == 404
+    assert "“Networks 1” was deleted." in text and "Deleted <span class=\"number\">1<" in text and "data-then" not in text and setup.admin.get(at).status_code == 404
     assert setup.prof.get(setup.exam).status_code == setup.rev.get(f"/students/{setup.s1}").status_code == 404
     assert setup.prof.post(f"{setup.exam}/undo").status_code == 404  # it was not the professor who deleted it
     assert "“Networks 1” is back." in setup.admin.get(setup.admin.post(f"{gone}/undo").headers["location"]).text and setup.prof.get(setup.exam).status_code == 200
@@ -136,7 +136,7 @@ def test_the_admin_can_undo_too_and_then_it_is_gone(setup, pool, data, in_time):
     setup.prof.post(f"{setup.exam}/delete", data={"name": "Networks 1"})
     where = setup.admin.post(f"{at}/remove", data={"name": "Networks 1"}).headers["location"]
     text = setup.admin.get(where).text
-    assert "Removing “Networks 1” for good." in text and "Deleted 0" in text
+    assert "Removing “Networks 1” for good." in text and "Deleted <span class=\"number\">0<" in text
     assert "too late" in setup.prof.post(f"{setup.exam}/undo").text and setup.admin.post(f"{at}/back").status_code == 404
     assert deleted.finish(pool, files, eid(setup.exam)) and rows(pool, "SELECT 1 FROM exams")  # not yet
     assert "was not removed" in setup.admin.get(setup.admin.post(f"{at}/keep").headers["location"]).text

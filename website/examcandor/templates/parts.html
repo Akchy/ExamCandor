@@ -17,3 +17,6 @@
 {% macro new_password() %}{% call secret("New password", "new", "new-password", 'aria-describedby="rules"' | safe) %}
   <ul id="rules" class="rules" data-shortest="{{ shortest }}"><li data-rule="length">At least {{ shortest }} characters</li><li data-rule="letters">A capital letter and a small letter</li><li data-rule="number">A number</li><li data-rule="symbol">A symbol, such as ! ? - or a space</li><li data-rule="username">Not your username</li></ul>{% endcall %}
   {% call secret("New password again", "again", "new-password") %}<div class="hint" id="same" role="status"></div>{% endcall %}{% endmacro %}
+{% macro count_of(n) %}<span class="number">{{ n }}</span>{% endmacro %}
+{% macro code_card(code, code_for, code_why, site) %}<div class="card saved" role="status"><p>One-time code for <strong>{{ code_for }}</strong>: <span id="onecode"><code>{{ code }}</code></span> <button type="button" data-copy="onecode">Copy</button></p>
+<p>{{ code_why }} It is shown only now and works for 3 days. Give it to them in person. They use it at <b>{{ site }}/welcome</b>.</p></div>{% endmacro %}

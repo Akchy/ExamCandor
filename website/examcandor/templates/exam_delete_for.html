@@ -4,5 +4,5 @@
   {% if its %}<p class="warnline"><b>{% for p in its %}{{ p.shown }}{{ "" if loop.last else " and " if loop.revindex == 2 else ", " }}{% endfor %} will lose this exam, and so will its reviewers.</b></p>{% endif %}
   <p>Checking stops, and shared links stop working. The video recordings are not touched. You have 5 seconds to undo it. After that it is under Deleted, where you can give it back or remove it for good.</p>
   <label><span>Type <b>{{ exam.name }}</b> to confirm</span><input name="name" autocomplete="off" required autofocus></label>
-  <div class="row"><button class="bad">Delete the exam</button><a class="button" href="/exams" data-close>Cancel</a></div>
+  <div class="row"><button class="bad">Delete the exam</button><a class="button" href="/current/{{ exam.id }}" data-close>Cancel</a></div>
 </form></dialog>

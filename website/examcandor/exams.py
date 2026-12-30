@@ -19,8 +19,8 @@ def fill_blocked(c) -> None:
               [Jsonb(choices.USUAL), rules, names])
 
 
-# {id, shown, removed} of each professor of the exam e
-PROFESSORS = ("(SELECT json_agg(json_build_object('id', u.id, 'shown', u.shown, 'removed', u.removed_at IS NOT NULL) ORDER BY u.shown) "
+# {id, shown, removed, active} of each professor of the exam e
+PROFESSORS = ("(SELECT json_agg(json_build_object('id', u.id, 'shown', u.shown, 'removed', u.removed_at IS NOT NULL, 'active', u.active) ORDER BY u.shown) "
               "FROM exam_professors p JOIN users u ON u.id = p.user_id WHERE p.exam_id = e.id) AS professors")
 
 

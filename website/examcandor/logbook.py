@@ -10,6 +10,8 @@ KINDS = {"login": "Logins and passwords", "people": "People", "exam": "Exams and
          "review": "Reviewing", "result": "Decisions and sharing"}
 SITE, LINK = "website", "link"  # who did it, if it was no account
 PAGE = 100
+PERIODS = {"7": "Last 7 days", "30": "Last 30 days", "all": "All dates", "dates": "Choose dates…"}
+IN = {"7": "in the last 7 days", "30": "in the last 30 days", "all": "in all dates", "dates": "in these dates"}
 APART = timedelta(hours=1)  # the same thing done again after a longer break is another line
 
 
@@ -132,8 +134,14 @@ def asked(params) -> dict:
     """The filters, from the page's address"""
     today = datetime.now().date()
     f = {k: str(params.get(k, "")).replace("\0", "").strip()[:200] for k in ("q", "who", "kind", "exam", "before")}
-    f |= {"from": _day(params.get("from"), today - timedelta(days=6)), "to": _day(params.get("to"), today)}
-    f["any"] = any(f[k] for k in ("q", "who", "kind", "exam")) or (f["from"], f["to"]) != (today - timedelta(days=6), today)
+    period = params.get("period") or ("dates" if "from" in params or "to" in params else "7")  # an address from before has only dates
+    f["period"] = period = period if period in PERIODS else "7"
+    if period == "dates":
+        f |= {"from": _day(params.get("from"), today - timedelta(days=6)), "to": _day(params.get("to"), today)}
+    else:
+        f |= {"from": None if period == "all" else today - timedelta(days=int(period) - 1), "to": None if period == "all" else today}
+    f["any"] = any(f[k] for k in ("q", "who", "kind", "exam")) or period != "7"
+    f["in"] = IN[period]
     return f
 
 

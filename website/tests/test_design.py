@@ -56,7 +56,7 @@ def test_the_home_pages_say_what_is_next(setup, person):
     assert ">Continue</a>" in home(setup.rev) and "1 of 2 flags answered" in home(setup.rev)
     answer(setup.rev, setup.s1, flags_of(setup.rev, setup.s1)[1], "dismissed")
     text = home(setup.rev)
-    assert "Nothing is waiting for you" in text and "Finished 1" in text and "Networks 1</a></h2>" not in text
+    assert "Nothing is waiting for you" in text and "Finished <span class=\"number\">1<" in text and "Networks 1</a></h2>" not in text
     text = setup.rev.get("/?done=1", headers=PAGE).text
     assert "Networks 1</a></h2>" in text and "Look back" in text and f"{setup.exam}/review?show=all" in text
     assert setup.rev.get(setup.exam).headers["location"] == f"{setup.exam}/review"  # a reviewer has no other page about an exam

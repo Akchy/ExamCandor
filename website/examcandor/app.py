@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as AnyHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 
-from . import accounts, checking, choices, deleted, exams, home, logbook, mail, pictures, recordings, review, share, upload
+from . import accounts, checking, choices, deleted, exams, home, logbook, mail, overview, pictures, recordings, review, share, upload
 from .accounts import Problem
 
 HERE = Path(__file__).parent
@@ -89,7 +89,7 @@ class Answers(BaseModel):
 
 
 def size(n: int) -> str:
-    return f"{n / 1e9:.1f} GB" if n >= 1e8 else f"{n / 1e6:.1f} MB"
+    return f"{n / 1e12:.1f} TB" if n >= 1e12 else f"{n / 1e9:.1f} GB" if n >= 1e8 else f"{n / 1e6:.1f} MB"
 
 
 def date(at) -> str:
@@ -102,6 +102,7 @@ def day(at) -> str:
     return {0: "Today", 1: "Yesterday"}.get((datetime.now().date() - at.astimezone().date()).days, date(at))
 
 
+BACK = {"overview": "/"}  # where an admin's box was opened, if not on the page that it belongs to
 DID = {"added": "{} was added, and the email was sent.", "sent": "A new code was sent to {}.", "restored": "{} is back, and a new code was sent.",
        "saved": "The details of {} are saved.", "disabled": "{} is disabled.", "enabled": "{} is enabled.", "left": "{} was removed.",
        "erased": "The person was removed, and their details were deleted."}
@@ -138,6 +139,15 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
             return JSONResponse({"error": values["text"]}, status)
         user = getattr(request.state, "user", None)
         return pages.TemplateResponse(request, name, {"user": user, "recent": getattr(request.state, "recent", []), **values}, status_code=status)
+
+    needs = overview.Needs(files)
+
+    def admin_page(request: Request, name: str, status: int = 200, **values) -> Response:
+        """An admin's page: the menu says how much waits for them."""
+        if "needs" not in values:
+            with pool.connection() as c:
+                values["needs"] = needs.all(c)
+        return page(request, name, status, waiting=len(values["needs"]), **values)
 
     def go(where: str) -> RedirectResponse:
         return RedirectResponse(where, status_code=303)
@@ -269,7 +279,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
 
     @app.get("/password")
     def password_page(request: Request):
-        return page(request, "password.html")
+        return (admin_page if request.state.user["role"] == "admin" else page)(request, "password.html")
 
     @app.post("/password")
     def password(request: Request, old: str = Form(), new: str = Form(), again: str = Form()):
@@ -283,13 +293,13 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
     # Exams
 
     @app.get("/")
-    def first_page(request: Request, done: bool = False, deleted_: str = Query("", alias="deleted"), back: str = ""):
+    def first_page(request: Request, done: bool = False, deleted_: str = Query("", alias="deleted"), back: str = "", did: str = "", who: str = "", saved: bool = False):
         """deleted: the exam that was just deleted. back: the one whose deletion was just undone"""
         user = request.state.user
         if not user:
             return page(request, "front.html", demo=demo, hours=checking.public())
         if user["role"] == "admin":
-            return go("/accounts")
+            return overview_page(request, saved=saved, did=did_to(did, who))
         with pool.connection() as c:
             if user["role"] == "professor":
                 cards = [home.owner_card(c, user, e, exams.reviewers(c, e["id"])) for e in exams.mine(c, user)]
@@ -596,6 +606,13 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
             found(deleted.undo(c, user, exam_id))
         return go(f"/?back={exam_id}")
 
+    # The admin's first page
+
+    def overview_page(request: Request, **values):
+        with pool.connection() as c:
+            return admin_page(request, "overview_admin.html", needs=needs.all(c, fresh=True), server=overview.server(c, files), least=recordings.MIN_FREE,
+                              can_mail=post is not None, site=origins[0], **values)
+
     # All exams, for the admins: that they exist, and what happens to deleted ones. An admin can open none of them.
 
     def every_exam(request: Request, gone: bool, status: int = 200, removing: str = "", just: str = "", **values):
@@ -609,7 +626,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
             elif now := deleted.just_deleted(c, request.state.user, just):
                 undo = {"text": f"“{now['name']}” was deleted.", "to": f"/deleted/{now['id']}/undo"}
             left = deleted.left_over(c, files) if gone else []
-        return page(request, "all_exams.html", status, exams=[e for e in its if bool(e["deleted_at"]) == gone], gone=gone, left=left,
+        return admin_page(request, "all_exams.html", status, locked=overview.locked, exams=[e for e in its if bool(e["deleted_at"]) == gone], gone=gone, left=left,
                     count={"now": sum(not e["deleted_at"] for e in its), "gone": sum(bool(e["deleted_at"]) for e in its)},
                     undo=undo, **values)
 
@@ -632,6 +649,30 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
         with pool.connection() as c:
             exam = found(next((e for e in deleted.every(c) if e["id"] == which and bool(e["deleted_at"]) == gone), None))
         return every_exam(request, gone, status, box=box, exam=exam, **values)
+
+    @app.get("/current/{which}")
+    def about_exam(request: Request, which: str, saved: bool = False, user: dict = user_is("admin")):
+        return box_over(request, which, False, "exam_about.html", saved=saved)
+
+    @app.get("/current/{which}/professors")
+    def exam_professors_page(request: Request, which: str, back: str = "", user: dict = user_is("admin")):
+        return exam_professors(request, which, back)
+
+    def exam_professors(request: Request, which: str, back: str, status: int = 200, **values):
+        with pool.connection() as c:
+            exam = found(next((e for e in deleted.every(c) if e["id"] == which and not e["deleted_at"]), None))
+            now, others = recordings.of_exam(c, which), recordings.possible(c)
+        return every_exam(request, False, status, box="professors.html", about=exam["name"], to=f"/current/{which}/professors", now=now, folder="",
+                          others=[p for p in others if p["id"] not in {x["id"] for x in now}], back=back if back in BACK else "exam", home=BACK.get(back) or f"/current/{which}", **values)
+
+    @app.post("/current/{which}/professors")
+    def choose_exam_professors(request: Request, which: str, professor: list[str] = Form([]), back: str = Form(""), user: dict = user_is("admin")):
+        try:
+            with pool.connection() as c:
+                found(recordings.choose_for_exam(c, user, which, professor))
+        except Problem as exc:
+            return exam_professors(request, which, back, 400, error=str(exc))
+        return go(f"{BACK.get(back) or f'/current/{which}'}?saved=1")
 
     @app.get("/current/{which}/delete")
     def delete_for_page(request: Request, which: str, user: dict = user_is("admin")):
@@ -830,37 +871,37 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
 
     def folders_page(request: Request, status: int = 200, **values):
         with pool.connection() as c:
-            return page(request, "recordings.html", status, folders=recordings.everything(c, files), where=files.shown, **values)
+            return admin_page(request, "recordings.html", status, folders=[{**f, "todo": overview.todo(f)} for f in needs.look(c)], where=files.shown, needs=needs.all(c), **values)
 
     @app.get("/recordings")
     def all_folders(request: Request, saved: bool = False, user: dict = user_is("admin")):
         return folders_page(request, saved=saved)
 
     @app.get("/recordings/professors")
-    def professors_page(request: Request, folder: str, user: dict = user_is("admin")):
-        return professors_box(request, folder)
+    def professors_page(request: Request, folder: str, back: str = "", user: dict = user_is("admin")):
+        return professors_box(request, folder, back)
 
-    def professors_box(request: Request, folder: str, status: int = 200, **values):
+    def professors_box(request: Request, folder: str, back: str, status: int = 200, **values):
         with pool.connection() as c:
             now = recordings.professors(c, folder)
-            others = c.execute("SELECT id, shown, department FROM users WHERE role = 'professor' AND active AND id <> ALL(%s) ORDER BY shown",
-                               [[p["id"] for p in now]]).fetchall()
-        return folders_page(request, status, box="professors.html", folder=folder, now=now, others=others, **values)
+            others = [p for p in recordings.possible(c) if p["id"] not in {x["id"] for x in now}]
+        return folders_page(request, status, box="professors.html", folder=folder, about=folder, to="/recordings/professors", now=now, others=others,
+                            back=back if back in BACK else "", home=BACK.get(back) or "/recordings", **values)
 
     @app.post("/recordings/professors")
-    def choose_professors(request: Request, folder: str = Form(), professor: list[str] = Form([]), user: dict = user_is("admin")):
+    def choose_professors(request: Request, folder: str = Form(), professor: list[str] = Form([]), back: str = Form(""), user: dict = user_is("admin")):
         try:
             with pool.connection() as c:
                 recordings.choose_professors(c, files, user, folder, professor)
         except Problem as exc:
-            return professors_box(request, folder, 400, error=str(exc))
-        return go("/recordings?saved=1")
+            return professors_box(request, folder, back, 400, error=str(exc))
+        return go(f"{BACK.get(back) or '/recordings'}?saved=1")
 
     @app.get("/log")
     def log_page(request: Request, user: dict = user_is("admin")):
         f = logbook.asked(request.query_params)
         with pool.connection() as c:
-            return page(request, "log.html", f=f, kinds=logbook.KINDS, people=logbook.people(c), exams=logbook.exam_names(c), **logbook.read(c, f))
+            return admin_page(request, "log.html", f=f, periods=logbook.PERIODS, kinds=logbook.KINDS, people=logbook.people(c), exams=logbook.exam_names(c), **logbook.read(c, f))
 
     # People
 
@@ -870,14 +911,14 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
             count = c.execute("SELECT count(*) FILTER (WHERE removed_at IS NULL) AS current, count(removed_at) AS former FROM users").fetchone()
             its = accounts.everybody(c, former)
             names = [r["username"] for r in c.execute("SELECT username FROM users WHERE NOT erased ORDER BY username")]
-        return page(request, "accounts.html", status, people=its, usernames=names, count=count, former=former, box=box and f"{box}.html", can_mail=post is not None,
+        return admin_page(request, "accounts.html", status, people=its, usernames=names, count=count, former=former, box=box and f"{box}.html", can_mail=post is not None,
                     site=origins[0], **{"typed": {}, **values})
 
     def someone(uid: str) -> dict:
         with pool.connection() as c:
             return found(accounts.person(c, uid))
 
-    def pass_on(request: Request, uid: str, code: str, did: str):
+    def pass_on(request: Request, uid: str, code: str, did: str, back: str = ""):
         """Send the code by email. If that is not possible, show it to the admin, once."""
         person, why = someone(uid), "Sending emails is not set up yet."
         if post and not person["email"]:
@@ -885,17 +926,21 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
         elif post:
             try:
                 post.send(mail.with_code(person, code, request.state.user["shown"], origins[0], accounts.CODE_DAYS))
-                return go(f"/accounts?did={did}&who={uid}")
+                return go(f"{BACK.get(back) or '/accounts'}?did={did}&who={uid}")
             except (OSError, smtplib.SMTPException) as exc:
                 print("email problem:", type(exc).__name__, flush=True)  # no address
                 why = "The email could not be sent."
-        return people(request, code=code, code_for=person["shown"], code_why=why)
+        return (overview_page if back in BACK else people)(request, code=code, code_for=person["shown"], code_why=why)
+
+    def did_to(did: str, who: str) -> str:
+        """What was just done with this person, to say so"""
+        with pool.connection() as c:
+            its = c.execute("SELECT coalesce(nullif(full_name, ''), username) AS name FROM users WHERE id = %s", [who]).fetchone() if did in DID else None
+        return DID[did].format(its["name"]) if its else ""
 
     @app.get("/accounts")
     def accounts_page(request: Request, former: bool = False, did: str = "", who: str = "", user: dict = user_is("admin")):
-        with pool.connection() as c:
-            its = c.execute("SELECT coalesce(nullif(full_name, ''), username) AS name FROM users WHERE id = %s", [who]).fetchone() if did in DID else None
-        return people(request, former=former, did=DID[did].format(its["name"]) if its else "")
+        return people(request, former=former, did=did_to(did, who))
 
     @app.get("/accounts/new")
     def new_account(request: Request, user: dict = user_is("admin")):
@@ -957,7 +1002,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
         return go(f"/accounts?did={why}&who={uid}")
 
     @app.post("/accounts/{uid}/{action}")
-    def change_account(request: Request, uid: str, action: str, user: dict = user_is("admin")):
+    def change_account(request: Request, uid: str, action: str, back: str = Form(""), user: dict = user_is("admin")):
         try:
             with pool.connection() as c:
                 found(c.execute("SELECT 1 FROM users WHERE id = %s", [uid]).fetchone())
@@ -972,7 +1017,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
         except Problem as exc:
             return people(request, 400, error=str(exc))
         if action in ("reset", "restore"):
-            return pass_on(request, uid, code, "sent" if action == "reset" else "restored")
+            return pass_on(request, uid, code, "sent" if action == "reset" else "restored", back)
         return go(f"/accounts?did={action}d&who={uid}")
 
     return app
