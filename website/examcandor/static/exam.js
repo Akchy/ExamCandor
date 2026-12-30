@@ -79,6 +79,13 @@
       $("nobody").hidden = seen().length > 0;
       tick();
     };
+    const sort = () => {
+      const by = $("order").value, number = r => Number(r.dataset.no);
+      rows.sort((a, b) => (by === "az" ? a.dataset.find.localeCompare(b.dataset.find) : by === "left" ? b.dataset.left - a.dataset.left : 0) || number(a) - number(b));
+      $("nobody").before(...rows);
+    };
+    $("order").addEventListener("change", sort);
+    if ($("order").value !== "no") sort();   // the browser kept the choice
     for (const id of ["find", "show", "who"]) $(id).addEventListener("input", filter);
     $("find").addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
     $("tickall").addEventListener("change", () => { for (const r of seen()) box(r).checked = $("tickall").checked; tick(); });

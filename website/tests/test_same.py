@@ -32,12 +32,12 @@ def test_doubts_say_whose_they_are_and_the_button_leads_to_them(mails):
     page = lambda: mails.prof.get(mails.exam).text  # noqa: E731
     f = flags_of(mails.rev, mails.s1)
     answer(mails.rev, mails.s1, f[0], "unsure", "allowed?")
-    assert ">Review flags</a>" in page() and "rev was not sure." in page()  # something is still to review
+    assert ">Review 3 flags</a>" in page() and "rev was not sure." in page()  # something is still to review
     answer(mails.rev, mails.s1, f[1], "dismissed")
     answer(mails.prof, mails.s2, flags_of(mails.prof, mails.s2)[0], "unsure")
     text = page()
     assert "2 flags need your view" in text and "rev was not sure about 1. You kept 1 for later." in text
-    assert f'href="{mails.exam}/review?show=unsure">Look at 2 not sure</a>' in text and ">Review flags</a>" not in text
+    assert f'href="{mails.exam}/review?show=unsure">Look at 2 not sure</a>' in text and ">Review 2 flags</a>" not in text
     answer(mails.prof, mails.s1, flags_of(mails.prof, mails.s1)[0], "confirmed")
     text = page()
     assert "1 flag you kept for later" in text and "You were not sure." in text and "rev was not sure" not in text
@@ -94,9 +94,9 @@ def test_a_reviewed_student_with_something_confirmed_is_red(setup, pool):
     assert bars() == ["red", "green"]
     decide(setup.s1, "no_action")
     text = setup.prof.get(f"{setup.exam}/students", headers=PAGE).text
-    assert bars() == ["green", "green"] and "Your decision: No action" in text and "Red means that a person confirmed" in text
+    assert bars() == ["green", "green"] and '<span class="pill green">No action</span>' in text
     decide(setup.s1, "violation")
-    assert bars() == ["red", "green"] and "Your decision: Violation" in setup.prof.get(f"{setup.exam}/students", headers=PAGE).text
+    assert bars() == ["red", "green"] and '<span class="pill red">Violation</span>' in setup.prof.get(f"{setup.exam}/students", headers=PAGE).text
     with pool.connection() as c:
         c.execute("DELETE FROM moments WHERE video_id = %s", [setup.v3])
     assert bars() == ["red"]  # no flags, so no bar

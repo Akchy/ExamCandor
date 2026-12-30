@@ -58,7 +58,7 @@ def todos(exam: dict, f: dict, reviewers: list[dict]) -> list[dict]:
         out.append({"icon": icon, "title": title, "text": text, "button": button, "href": href, "post": post})
     if not f["begun"]:
         if exam["files"] in ("none", "uploading", "ready"):
-            add("folder", "Finish the new exam", "", "Complete setup", f"{at}/setup")
+            add("folder", "The new exam is not finished", "", "Complete setup", f"{at}/setup")
         return out
     if p["state"] == "stopped":
         add("gear", "The check is stopped", f"{p['done']:,} of {p['total']:,} videos are checked.", "Carry on checking", f"{at}/check", what="start")

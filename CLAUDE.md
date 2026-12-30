@@ -73,6 +73,10 @@ user's rules and decisions here.
   groups: Needs you, Waiting for a professor, In use. On a phone each person is a block. The log has one Period choice with "Search all dates".
   A count is always a small badge, never in the same text as its heading or tab, also on the reviewer's page.
   On a phone everything is compact (the user): smaller text and spacing, so that more fits.
+- **The professor's pages have a new design, built in `website/`** (the user, 30 December): exams in two groups, "Needs you" and "Going on without
+  you"; the four stages side by side; one black button, the next step; one state in words for each student, and sorting; "Violation" and "No action" save
+  with one click, look the same, and open the next undecided student; and the admin's compact phone view. The mockup is
+  `website/mockups/professor-suggestions.html`. The review screen was left for the reviewer's view, which comes next.
 - **The professor chooses how often the check looks** (the user, 27 December): one picture
   every 5 (the default), 10, 15 or 20 seconds, with an approximate time and how many flags would still be found. The times are
   for the exam's own recordings; comparing other numbers of students is behind a button. Do not use the word "suggested" there. Fixed once the check has begun.

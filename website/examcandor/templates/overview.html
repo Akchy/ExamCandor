@@ -9,13 +9,13 @@
 {% elif stage == 5 %}<b>This exam is finished.</b> Every flag is answered, and you have decided about every student with something confirmed or marked.{% else %}<b>Nothing to do now.</b> The reviewers are working on the flags.{% endif %}</p></section>{% endif %}
 
 {% if apps %}<div class="head"><h2>Flags by app</h2><p class="key"><span class="confirmed">Confirmed</span><span class="dismissed">Dismissed</span><span class="unsure">Not sure</span><span class="left">To review</span></p></div>
-<div class="wide card flush"><table>
+<div class="wide card flush"><table class="apps">
   <thead><tr><th>App</th><th class="num">Students</th><th class="grow">Answered so far</th><th><span class="hide">Review</span></th></tr></thead>
   <tbody>{% for a in apps %}
-  <tr><th scope="row"><b>{{ a.name }}</b></th><td class="num">{{ a.students }}</td>
-    <td><span class="split" aria-hidden="true">{% for k in ("confirmed", "dismissed", "unsure", "left") if a[k] %}<progress class="{{ k }}" data-part="{{ a[k] }}" max="1" value="1"></progress>{% endfor %}</span>
+  <tr><th scope="row"><b>{{ a.name }}</b></th><td class="num much">{{ a.students }}<span class="onphone"> {{ "student" if a.students == 1 else "students" }}</span></td>
+    <td class="so"><span class="split" aria-hidden="true">{% for k in ("confirmed", "dismissed", "unsure", "left") if a[k] %}<progress class="{{ k }}" data-part="{{ a[k] }}" max="1" value="1"></progress>{% endfor %}</span>
       <small>{{ a.confirmed }} confirmed, {{ a.dismissed }} dismissed, {% if a.unsure %}{{ a.unsure }} not sure, {% endif %}{{ a.left }} to review</small></td>
-    <td class="num"><a class="button small" href="/exams/{{ exam.id }}/review?{{ {"app": a.app, "show": "left" if a.left else "all"} | urlencode }}" aria-label="Review {{ a.name }}">{{ "Review %d" | format(a.left) if a.left else "Look" }}</a></td></tr>
+    <td class="num go"><a class="button small" href="/exams/{{ exam.id }}/review?{{ {"app": a.app, "show": "left" if a.left else "all"} | urlencode }}" aria-label="Review {{ a.name }}">{{ "Review %d" | format(a.left) if a.left else "Look" }}</a></td></tr>
   {% endfor %}</tbody></table></div>{% endif %}
 {% if hidden %}<p class="soft">Allowed in this exam, so not shown: {% for name, k in hidden.items() %}{{ name }} ({{ n(k, "flag") }}){{ ", " if not loop.last }}{% endfor %}. <a href="/exams/{{ exam.id }}/setup#allowed">Change</a></p>{% endif %}
 

@@ -232,7 +232,7 @@ def test_the_professor_decides_and_nobody_else(setup, pool):
     assert "to decide about" not in setup.prof.get(setup.exam).text and "Results</a>" in text  # not reviewed yet
     answer(setup.rev, setup.s1, flags_of(setup.rev, setup.s1)[1], "dismissed")
     text = setup.prof.get(setup.exam).text
-    assert "1 student to decide about" in text and "Results (1)</a>" in text and "0 of 1" in text
+    assert "1 student to decide about" in text and 'aria-label="1 to decide">1</span></a>' in text and "0 of 1" in text
     url = f"/students/{setup.s1}/decision"
     for client in (setup.rev, setup.other, setup.outsider, setup.admin):
         assert client.post(url, data={"decision": "no_action"}).status_code == 404
@@ -241,7 +241,7 @@ def test_the_professor_decides_and_nobody_else(setup, pool):
     assert setup.prof.post(url, data={"decision": "follow_up"}).status_code == 400  # the old word
     assert setup.prof.post(url, data={"decision": "violation", "note": "Talk first."}).status_code == 303
     text = setup.prof.get(f"{page}?student={setup.s1}").text
-    assert 'value="violation" checked' in text and "Talk first." in text and "to decide about" not in setup.prof.get(setup.exam).text
+    assert '<span class="pill red">Violation</span>' in text and "Talk first." in text and "to decide about" not in setup.prof.get(setup.exam).text
     assert "Talk first" not in setup.rev.get(setup.exam).text + setup.rev.get(f"/students/{setup.s1}").text
     assert rows(pool, "SELECT 1 FROM log WHERE action = 'decision: violation' AND subject = %s", setup.s1)
 

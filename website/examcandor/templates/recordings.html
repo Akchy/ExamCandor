@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "parts.html" import n, who %}{% from "icons.html" import icon %}
 {% block title %}Recordings{% endblock %}
 {% block content %}
-<div><h1>Recordings</h1><p class="soft">Copy each exam into this folder on the server, as one folder with one folder per student in it. Then choose its professors.</p><div class="pathrow"><code class="path" id="where">{{ where }}</code><button type="button" data-copy="where">Copy</button></div></div>
+<div><h1>Recordings</h1><p class="soft">Copy each exam into this folder on the server, as one folder with one folder per student in it. Then choose its professors.</p><div class="pathrow"><code class="address" id="where">{{ where }}</code><button type="button" data-copy="where">Copy</button></div></div>
 <section class="card flush folders" id="folders" aria-label="Folders"><header><div><h3>Folders</h3><small id="looked" role="status">{{ n(folders | length, "folder") }}</small></div>
   <a class="button" href="/recordings" data-refresh>{{ icon("turn") }}Refresh</a></header>
 {% if folders %}{% for title, hint, its in (("Needs you", "", folders | selectattr("todo") | list), ("Waiting for a professor", "They can use it for a new exam", folders | rejectattr("todo") | selectattr("exam", "undefined") | list), ("In use", "Do not rename or change these folders", folders | rejectattr("todo") | selectattr("exam", "defined") | list)) if its %}

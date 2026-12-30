@@ -174,7 +174,7 @@ def test_the_students_of_somebody_who_left_go_to_others(setup, pool):
     assert again().status_code == 400  # still here
     remove(setup.admin, setup.rev, "rev")
     assert "Share them equally" in setup.prof.get(setup.exam).text
-    assert f'href="{setup.exam}">Start review</a>' in setup.prof.get("/").text  # the list of exams leads there
+    assert f'href="{setup.exam}">Open the exam</a>' in setup.prof.get("/").text  # the list of exams leads there
     assert again(setup.outsider).status_code == again(setup.other).status_code == 404
     before = its()
     assert again().status_code == 303

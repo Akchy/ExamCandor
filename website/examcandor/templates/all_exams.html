@@ -19,7 +19,7 @@
 </table></div>
 {% else %}<section class="card quiet"><p class="soft">{{ "No deleted exams." if gone else "No exams." }}</p></section>{% endif %}
 {% if left %}<section class="card" id="leftover"><div><h2>Videos that are still on the server</h2><p class="soft">Uploaded for exams that were removed for good. The website does not use them any more. To delete them, delete these folders on the server yourself.</p></div>
-  {% for x in left %}<div><b>{{ x.name }}</b> <small>{{ n(x.videos, "video") }}, {{ x.bytes | size }}</small><code class="path">{{ x.path }}</code></div>{% endfor %}</section>{% endif %}
+  {% for x in left %}<div><b>{{ x.name }}</b> <small>{{ n(x.videos, "video") }}, {{ x.bytes | size }}</small><code class="address">{{ x.path }}</code></div>{% endfor %}</section>{% endif %}
 {% if box %}{% include box %}{% endif %}
 {% endblock %}
 {% block script %}<script src="/static/exam.js" defer></script><script src="/static/all_exams.js" defer></script>{% endblock %}

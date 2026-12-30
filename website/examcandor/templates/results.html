@@ -4,7 +4,7 @@
 {% macro at_student(s) %}/exams/{{ exam.id }}/results?{{ {"student": s.id, "show": show} | urlencode }}{% endmacro %}
 {% macro time(clock, at, length, says, mark=false) %}<button type="button" data-at="{{ at }}" data-length="{{ length }}" data-says="{{ says }}"{% if mark %} class="mark"{% endif %} title="Play this moment">{{ clock }}</button>{% endmacro %}
 {% block content %}
-{% call exam_head(exam, here, students, undecided, violations, shared) %}{% if results %}<a class="button" href="/exams/{{ exam.id }}/results.csv" download>{{ icon("down") }}Download CSV</a>{% endif %}{% endcall %}
+{% call exam_head(exam, here, students, undecided, violations, shared) %}{% if results %}<a class="button csv" href="/exams/{{ exam.id }}/results.csv" aria-label="Download CSV" download>{{ icon("down") }}<span>CSV</span></a>{% endif %}{% endcall %}
 {% if not results %}<section class="card quiet empty"><h2>No confirmed flags yet</h2><p class="soft">Students appear here when you or a reviewer confirms a flag, or marks something the AI missed.</p></section>
 {% else %}{% set before = listed[place - 1] if place else none %}{% set after = listed[place + 1] if place + 1 < listed | length else none %}
 <div class="outcome" id="outcome">
@@ -12,7 +12,7 @@
   <ul class="names">{% for s in listed %}<li><a href="{{ at_student(s) }}" {% if s.id == chosen.id %}aria-current="true"{% endif %}><i class="{{ s.decision }}" title="{{ decisions[s.decision] }}"></i><span class="hide">{{ decisions[s.decision] }}: </span>{{ s.name }}<small>{{ (s.often + (["Marked by a person"] if s.marked else [])) | join(", ") or "Nothing any more" }}</small>{% if exam.others and s.decision %}<small>by {{ "you" if s.decided_by_id == user.id else who(s.decided_by, s.decided_by_removed) }}</small>{% endif %}</a></li>{% endfor %}</ul></section>
 <section class="one" aria-label="{{ chosen.name }}">
 <div class="title" id="title"><h2 class="large">{{ chosen.name }}</h2><small>No. {{ chosen.number }}</small>{% if chosen.left + chosen.unsure %}<small class="warnline">{{ n(chosen.left + chosen.unsure, "flag") }} still open</small>{% endif %}<a href="/exams/{{ exam.id }}/review?show=all#{{ chosen.id }}">Open in review</a>
-  {% if done %}<small class="saved" role="status">Saved for {{ done }}.</small>{% endif %}
+  {% if done %}<small class="saved" role="status">Saved for {{ done.name }}: {{ decisions[done.decision] }}.{{ " Everybody is decided." if not counts.undecided }}</small>{% endif %}
   <nav class="walk" aria-label="Students in this list">{% if before %}<a class="button" href="{{ at_student(before) }}" aria-label="Previous student">←</a>{% endif %}<small>{{ place + 1 }} of {{ listed | length }}</small>{% if after %}<a class="button" href="{{ at_student(after) }}" aria-label="Next student">→</a>{% endif %}</nav></div>
 <div class="see">
   <div class="screen" id="screen" data-videos="{{ videos | tojson | forceescape }}"><video id="video" muted playsinline preload="none" {% if report.flags %}poster="{{ report.flags[0].url }}"{% endif %}></video><p id="broken" role="alert" hidden>This part of the recording cannot be played.</p>
@@ -27,11 +27,11 @@
   {% if not report.flags and not report.marks %}<p class="soft">Nothing is confirmed about this student any more.</p>{% endif %}
   </div>
 </div>
-<form method="post" action="/students/{{ chosen.id }}/decision" class="decide"><input type="hidden" name="show" value="{{ show }}"><input type="hidden" name="stamp" value="{{ chosen.decision_stamp }}">{% if after %}<input type="hidden" name="following" value="{{ after.id }}">{% endif %}
-  <fieldset class="switch"><legend class="hide">Decision</legend>{% for d, word in decisions.items() %}<label><input type="radio" name="decision" value="{{ d }}" {{ "checked" if d == chosen.decision }}><span>{{ word }}</span></label>{% endfor %}</fieldset>
-  <textarea name="note" rows="1" maxlength="2000" aria-label="Note, shown if you share a violation" placeholder="Note, shown if you share a violation">{{ "\n" ~ chosen.decision_note }}</textarea>
-  <button class="main">{{ "Save and next" if after else "Save" }}</button>
-  {% if exam.others and chosen.decision %}<small>{{ decisions[chosen.decision] }}, by {{ "you" if chosen.decided_by_id == user.id else who(chosen.decided_by, chosen.decided_by_removed) }}, {{ chosen.decided_at | day | lower if (chosen.decided_at | day) in ("Today", "Yesterday") else chosen.decided_at | day }}</small>{% endif %}
+<form method="post" action="/students/{{ chosen.id }}/decision" class="decide"><input type="hidden" name="show" value="{{ show }}"><input type="hidden" name="stamp" value="{{ chosen.decision_stamp }}">{% if following %}<input type="hidden" name="following" value="{{ following }}">{% endif %}
+  {% if chosen.decision %}<div class="now"><span>{{ "Decision" if exam.others else "Your decision" }}:</span><span class="pill {{ "red" if chosen.decision == "violation" else "green" }}">{{ decisions[chosen.decision] }}</span>{% if exam.others %}<small>by {{ "you" if chosen.decided_by_id == user.id else who(chosen.decided_by, chosen.decided_by_removed) }}, {{ chosen.decided_at | day | lower if (chosen.decided_at | day) in ("Today", "Yesterday") else chosen.decided_at | day }}</small>{% endif %}<button name="decision" value="" class="linkish">Take it back</button></div>{% endif %}
+  <textarea name="note" id="note" rows="1" maxlength="2000" aria-label="Note, shown if you share a violation" placeholder="Note, shown if you share a violation">{{ "\n" ~ chosen.decision_note }}</textarea>
+  <div class="two"><button name="decision" value="violation">Violation</button><button name="decision" value="no_action">No action</button></div>
+  <button name="decision" value="{{ chosen.decision }}" class="linkish" id="savenote">Save only the note</button>
 </form></section></div>
 {% endif %}
 {% if box %}{% include box %}{% endif %}

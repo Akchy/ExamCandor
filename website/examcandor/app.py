@@ -303,6 +303,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
         with pool.connection() as c:
             if user["role"] == "professor":
                 cards = [home.owner_card(c, user, e, exams.reviewers(c, e["id"])) for e in exams.mine(c, user)]
+                cards.sort(key=lambda e: e["stage"] == 1)  # an exam that is still being made comes after the others
                 gone, again = deleted.just_deleted(c, user, deleted_), exams.get(c, user, back)
                 return page(request, "exams.html", cards=cards, done=done, did=f"“{again['name']}” is back." if again else "",
                             undo={"text": f"“{gone['name']}” was deleted.", "to": f"/exams/{gone['id']}/undo"} if gone else None)
@@ -411,10 +412,11 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
             listed = its[show]
             at = next((i for i, s in enumerate(listed) if s["id"] == student), 0)
             chosen = listed[at] if listed else None
+            waiting = [x["id"] for x in listed[at + 1:] + listed[:at] if not x["decision"]]  # the next one in the list, from the top again after the last
             return owners_page(request, "results.html", exam, f, here="results", show=show, counts={w: len(x) for w, x in its.items()}, listed=listed, place=at,
                                chosen=chosen, report=review.report(c, exam, chosen) if chosen else None, videos=review.timeline(c, exam["id"], chosen["id"]) if chosen else [],
                                decisions=review.DECISIONS,
-                               done=next((s["name"] for s in f["students"] if s["id"] == done), ""), **values)
+                               following=waiting[0] if waiting and not chosen["decision"] else "", done=next((s for s in f["results"] if s["id"] == done), None), **values)
 
     # Sharing the violations with superiors
 
@@ -488,13 +490,13 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
     @app.post("/students/{student_id}/decision")
     def decide(request: Request, student_id: str, decision: str = Form(""), note: str = Form(""), show: str = Form(""), following: str = Form(""),
                stamp: str | None = Form(None)):
-        """show and following: what the list was showing, and the student after this one in it. stamp: see review.decide"""
+        """show: what the list was showing. following: the student to open after a decision. stamp: see review.decide"""
         with pool.connection() as c:
             s, exam = student_of(c, request, student_id)
             if not exam["runs"]:  # a reviewer may look at the student, not decide
                 raise HTTPException(404)
             review.decide(c, request.state.user, s, decision, note, stamp)
-        return go(f"/exams/{exam['id']}/results?" + urlencode({"done": student_id, "student": following or student_id, "show": show}))
+        return go(f"/exams/{exam['id']}/results?" + urlencode({"done": student_id, "student": following if decision and following else student_id, "show": show}))
 
     @app.post("/exams/{exam_id}/reviewers")
     def assign(exam_id: str, reviewer: list[str] = Form([]), user: dict = user_is("professor")):

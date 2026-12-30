@@ -2,33 +2,7 @@
 .item .count { margin-left:auto; min-width:22px; padding:0 7px; border-radius:99px; background:var(--warnbg); color:var(--warn); font-size:13px; font-weight:600; text-align:center; flex:none; }
 [data-menu=closed] .item { position:relative; } [data-menu=closed] #menu .item .count { display:block; position:absolute; right:0; top:0; min-width:18px; padding:0 4px; font-size:11px; }
 .server { gap:10px; } .server p { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 16px; } .server b { font-weight:600; }
-.locked { margin-top:4px; } .waiting form > button { margin:0; }
+.locked { margin-top:4px; }
 .allexams.now tr { position:relative; } .allexams.now th a::after { content:""; position:absolute; inset:0; } /* the whole row opens the exam */
-.grouphead { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:10px 20px; background:var(--greybg); border-top:1px solid var(--line); font-size:14px; font-weight:600; } .grouphead + .folder { border-top:0; } .grouphead small { font-weight:400; margin-left:auto; }
-.pathrow { display:flex; gap:8px; align-items:center; margin-top:8px; } .pathrow .path { flex:1; margin:0; } .pathrow button { flex:none; } .saved button { min-height:36px; padding:0 12px; margin-left:6px; }
-
-/* A phone: each person is a block, and everything is smaller, so that more fits. Buttons stay at least 40 pixels high. */
-@media (max-width:800px) {
-    .blocks { min-width:0; } .blocks thead { display:none; } .blocks, .blocks tbody { display:block; }
-    .blocks tr:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; padding:14px 16px; } .blocks tr + tr { border-top:1px solid var(--line); } .blocks tbody tr > * { display:block; padding:0; border:0; }
-    .blocks th { grid-column:1/-1; } .blocks td { padding-left:46px !important; color:var(--soft); font-size:14px; } .blocks td small { display:inline; } .blocks td small::before { content:", "; } .blocks td.st small { display:block; } .blocks td.st small::before { content:none; }
-    .past td.when::before { content:"Removed: "; } .past td:is(.when, .acts) { grid-column:1/-1; } .past td.acts { padding-top:6px !important; } .blocks.past td.acts small::before { content:none; }
-    .blocks td.st { grid-column:1/-1; } .blocks td.st.fine { display:none; } .blocks td.last { grid-column:1/-1; } .blocks td.last::before { content:"Last login: "; }
-    .admin.app { grid-template-columns:48px minmax(0,1fr); font-size:14px; line-height:1.4; } .admin main { padding:14px 12px 28px; gap:14px; }
-    .admin h1 { font-size:20px; } .admin h2.large { font-size:17px; } .admin small, .admin p.soft, .admin .todo .soft { font-size:12.5px; line-height:1.4; } .admin .pill { font-size:12px; padding:2px 8px; }
-    [data-menu=closed] .admin #menu { padding:8px 4px; } .admin .face { width:28px; height:28px; font-size:11px; } .admin .bigface { width:40px; height:40px; font-size:14px; }
-    .admin main :is(button, .button, input[type=search], input[type=date], select):not(.plain, .linkish) { min-height:40px; font-size:14px; padding-inline:12px; } .admin main .plain { width:40px; height:40px; }
-    .admin .head { flex-wrap:nowrap; } .admin .head > :first-child { flex:1 1 0; } .admin .tabs { gap:18px; } .admin .tabs a { padding:8px 2px; } .admin .number { font-size:12px; padding:0 7px; }
-    .admin .filters { gap:8px; } .admin .filters:not(.logfilters) { flex-wrap:nowrap; } .admin .filters:not(.logfilters) input { flex:1 1 0; }
-    .admin .logfilters label:not(.all) { flex:1 1 130px; font-size:12px; } .admin .stack { gap:10px; }
-    .admin .todo { display:grid; grid-template-columns:20px minmax(0,1fr); gap:6px 10px; padding:12px; align-items:start; } .admin .todo svg { width:20px; height:20px; } .admin .todo > :is(.button, form) { grid-column:2; justify-self:start; }
-    .admin .server { padding:12px; gap:8px; } .admin .server p:has(.pill) { flex-wrap:nowrap; align-items:center; }
-    .admin .folders > header { flex-wrap:nowrap; padding:10px 12px; } .admin .folders > header > div { flex:1; } .admin .grouphead { padding:7px 12px; font-size:13px; } .admin .grouphead small { font-size:12px; }
-    .admin .folder { display:grid; grid-template-columns:20px minmax(0,1fr); gap:6px 10px; padding:12px; align-items:start; } .admin .folder svg { width:20px; height:20px; } .admin .folder > :is(.by, .button) { grid-column:2; justify-self:start; } .admin .folder p { font-size:13px; margin-top:2px; }
-    .admin .path { font-size:12.5px; padding:8px 10px; }
-    .admin .blocks tr:not([hidden]) { padding:10px 12px; gap:2px 10px; } .admin .blocks td { padding-left:40px !important; font-size:12.5px; } .admin .blocks td small { font-size:12.5px; } 
-    .admin .blocks:not(.past) td:nth-child(2) { grid-column:1/-1; } .admin .blocks:not(.past) td.last { grid-column:1; grid-row:3; } .admin .blocks:not(.past) td.st { grid-column:2; grid-row:3; padding-left:0 !important; text-align:right; } .admin .blocks td.st small { display:none; } .admin .person { gap:12px; } .admin .past td.when { grid-column:2; padding-left:0 !important; }
-    .admin .allexams tr:not([hidden]) { padding:10px 12px; gap:2px; } .admin .allexams td { font-size:13px; } .admin .allexams.now tr:not([hidden]) { grid-template-columns:minmax(0,1fr) auto; column-gap:12px; } .admin .allexams.now tr > * { grid-column:1/-1; } .admin .allexams.now td:nth-child(2) { grid-column:1; grid-row:2; } .admin .allexams.now td:nth-child(4) { grid-column:2; grid-row:2; color:var(--soft); } .admin .allexams td .row { padding-top:6px; } .admin .row { gap:8px; }
-    .admin .logday { padding:7px 12px; font-size:13px; } .admin .entry { padding:9px 12px; gap:2px 10px; grid-template-columns:38px minmax(0,1fr); } .admin .entry :is(time, small) { font-size:12.5px; } .admin .entry div:nth-child(2) small { display:inline; margin-left:6px; } .admin .logend { padding:10px 12px; font-size:13px; }
-    .admin .inside { padding:16px; gap:14px; } .admin .personrow { padding:9px 12px; } .admin .facts { gap:6px 16px; } .admin .options label { padding:10px 12px; } .admin .advice { padding:12px; }
-}
+.grouphead + .folder { border-top:0; } .grouphead small { font-weight:400; margin-left:auto; }
+.pathrow { display:flex; gap:8px; align-items:center; margin-top:8px; } .pathrow .address { flex:1; margin:0; } .pathrow button { flex:none; } .saved button { min-height:36px; padding:0 12px; margin-left:6px; }

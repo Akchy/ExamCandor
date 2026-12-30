@@ -4,9 +4,10 @@ import csv
 import html
 import io
 import json
+import pathlib
 import re
 
-from examcandor import db
+from examcandor import db, review
 from test_access import new_exam
 from test_recordings import add, at_once, rows  # noqa: F401
 from test_review import answer, flags_of, mark, moment, setup  # noqa: F401
@@ -136,13 +137,13 @@ def test_results_go_from_one_student_to_the_next(setup, pool):
     answer(setup.prof, setup.s2, flags_of(setup.prof, setup.s2)[0], "confirmed")
     page = f"{setup.exam}/results"
     text = setup.prof.get(page).text
-    assert "1 of 2" in text and "Save and next" in text and f'name="following" value="{setup.s2}"' in text and "Not decided (2)" in text and "Print" not in text
+    assert "1 of 2" in text and f'name="following" value="{setup.s2}"' in text and "Not decided (2)" in text and "Print" not in text
     res = setup.prof.post(f"/students/{setup.s1}/decision", data={"decision": "violation", "show": "undecided", "following": setup.s2})
     text = setup.prof.get(res.headers["location"]).text
-    assert "Saved for Ann One." in text and "Not decided (1)" in text and "Violation (1)" in text and '<h2 class="large">Bob Two' in text and "Save and next" not in text
+    assert "Saved for Ann One: Violation." in text and "Not decided (1)" in text and "Violation (1)" in text and '<h2 class="large">Bob Two' in text and "following" not in text and "Everybody" not in text
     res = setup.prof.post(f"/students/{setup.s2}/decision", data={"decision": "no_action", "note": "=1+1", "show": "undecided"})
     text = setup.prof.get(res.headers["location"]).text
-    assert "Saved for Bob Two." in text and "All (2)" in text and '<h2 class="large">Bob Two' in text
+    assert "Saved for Bob Two: No action. Everybody is decided." in text and "All (2)" in text and '<h2 class="large">Bob Two' in text
     assert '<h2 class="large">Ann One' in setup.prof.get(f"{page}?show=violation").text and "Bob Two" not in setup.prof.get(f"{page}?show=violation").text
     assert setup.prof.get(f"{page}?show=nonsense&student=x&done=x").status_code == 200
     found = list(csv.DictReader(io.StringIO(setup.prof.get(f"{page}.csv").text.lstrip("\ufeff"))))
@@ -181,3 +182,65 @@ def test_old_follow_ups_are_open_again_and_keep_their_note(setup, pool):
         c.execute("ALTER TABLE decisions ADD CONSTRAINT decisions_decision_check CHECK (true)")
         c.execute((db.SQL / "011_violation.sql").read_text())
     assert rows(pool, "SELECT decision, note FROM decisions ORDER BY note") == [{"decision": "no_action", "note": ""}, {"decision": "", "note": "Talk first."}]
+
+
+def test_the_list_of_exams_says_what_each_one_needs(setup):
+    setup.prof.post("/exams", data={"name": "Unfinished"})
+    text = setup.prof.get("/").text
+    at = [text.index(x) for x in ('Needs you</span><span class="number amber">2<', ">Networks 1</a></h2>", ">Unfinished</a></h2>", "The new exam is not finished")]
+    assert at == sorted(at) and "Going on without you" not in text and 'In progress <span class="number">2<' in text
+    assert "1 flag to review yourself</p>" in text and text.count('class="button main"') == 1
+    answer(setup.prof, setup.s2, flags_of(setup.prof, setup.s2)[0], "dismissed")
+    assert 'Going on without you</span><span class="number">1<' in setup.prof.get("/").text  # rev still has two flags
+
+
+def test_each_student_has_one_state_in_words(setup, pool):
+    def states():
+        text = setup.prof.get(f"{setup.exam}/students", headers={"Accept": "text/html"}).text
+        return [re.findall(r'class="pill ?(\w*)">([^<]*)<', x) for x in re.findall(r'class="states">(.*?)</td>', text, re.S)]
+    none = [("", "No flags")]
+    assert states() == [[("blue", "2 to review")], [("blue", "1 to review")], none]
+    first, second = flags_of(setup.rev, setup.s1)
+    answer(setup.rev, setup.s1, first, "confirmed"), answer(setup.rev, setup.s1, second, "unsure")
+    answer(setup.prof, setup.s2, flags_of(setup.prof, setup.s2)[0], "dismissed")
+    assert states() == [[("amber", "1 not sure")], [("green", "Nothing confirmed")], none]
+    answer(setup.prof, setup.s1, flags_of(setup.prof, setup.s1)[1], "dismissed")
+    assert states()[0] == [("amber", "To decide")]
+    setup.prof.post(f"/students/{setup.s1}/decision", data={"decision": "violation"})
+    assert states()[0] == [("red", "Violation")]
+    answer(setup.prof, setup.s1, flags_of(setup.prof, setup.s1)[1], "")
+    assert states()[0] == [("blue", "1 to review"), ("red", "Violation")]  # decided, and a flag is open again
+    with pool.connection() as c:
+        c.execute("UPDATE videos SET state = 'new' WHERE student_id = %s", [setup.s2])
+        c.execute("DELETE FROM moments WHERE video_id = %s", [setup.v3])
+    assert states()[1] == [("", "Being checked")]
+
+
+def test_a_decision_opens_the_next_undecided_student_and_can_be_taken_back(setup, pool):
+    for sid in (setup.s1, setup.s2):
+        answer(setup.prof, sid, flags_of(setup.prof, sid)[0], "confirmed")
+    page = lambda sid: setup.prof.get(f"{setup.exam}/results?show=all&student={sid}").text  # noqa: E731
+    post = lambda sid, **d: setup.prof.post(f"/students/{sid}/decision", data={"show": "all", **d}).headers["location"]  # noqa: E731
+    assert f'name="following" value="{setup.s1}"' in page(setup.s2)  # after the last one, from the top again
+    assert post(setup.s1, decision="", note="Ask first", following=setup.s2).endswith(f"student={setup.s1}&show=all")  # only a note: it stays here
+    assert "Ask first" in page(setup.s1) and "Take it back" not in page(setup.s1)
+    assert post(setup.s1, decision="violation", note="Ask first", following=setup.s2).endswith(f"student={setup.s2}&show=all")
+    assert "Take it back" in page(setup.s1) and 'name="following"' not in page(setup.s1)  # a decision that is changed stays here too
+    assert 'name="following"' not in page(setup.s2)  # nobody else is undecided
+    post(setup.s1, decision="", note="Ask first")
+    assert rows(pool, "SELECT decision, note FROM decisions") == [{"decision": "", "note": "Ask first"}]
+
+
+def test_one_button_is_black_and_the_stages_have_their_own_style(setup):
+    tab = lambda at: setup.prof.get(f"{setup.exam}{at}", headers={"Accept": "text/html"}).text  # noqa: E731
+    black = lambda at: re.findall(r'class="button main"[^>]*>([^<]*)<', tab(at))  # noqa: E731
+    assert black("") == black("/students") == ["Review 3 flags"] and black("/results") == []
+    for who, sid in ((setup.rev, setup.s1), (setup.rev, setup.s1), (setup.prof, setup.s2)):
+        answer(who, sid, next(f for f in flags_of(who, sid) if not f["answer"]), "confirmed")
+    assert black("") == black("/results") == []  # two students to decide about
+    for sid in (setup.s1, setup.s2):
+        setup.prof.post(f"/students/{sid}/decision", data={"decision": "violation"})
+    assert black("") == black("/students") == black("/results") == ["Share"]
+    static = pathlib.Path(review.__file__).parent / "static"
+    assert len(re.findall(r"^\.path \{", (static / "style.css").read_text(), re.M)) == 1  # a second one made the stages a grey block
+    assert " compact" in tab("") and " compact" not in setup.prof.get(f"{setup.exam}/review").text and " compact" not in setup.rev.get("/").text

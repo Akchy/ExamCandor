@@ -78,8 +78,13 @@
   new ResizeObserver(() => size()).observe($("menu"));
   size();
 
+  // The note can be saved alone, once it was changed
+  const note = $("note"), only = () => { $("savenote").hidden = note.value === note.defaultValue; };
+  note.addEventListener("input", only); only();
+
   // The next student: the list and the page are where they were useful
   const current = document.querySelector(".names [aria-current]"), names = current.closest("ul");
-  names.scrollTop = current.offsetTop - names.offsetTop - names.clientHeight / 3;
+  names.scrollLeft = current.offsetLeft - 12;   // on a phone the list is one row
+  names.scrollTop = current.offsetTop - names.clientHeight / 3;
   if (new URLSearchParams(location.search).has("student") && outcome.matches(".mid, .big") && !document.querySelector("dialog")) $("title").scrollIntoView();
 }

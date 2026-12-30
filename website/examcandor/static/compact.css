@@ -1,0 +1,37 @@
+/* A phone, for admins and professors: each person or student is a block, and everything is smaller, so that more fits. Buttons stay at least 40 pixels high. */
+@media (max-width:800px) {
+    .blocks { min-width:0; } .blocks thead { display:none; } .blocks, .blocks tbody { display:block; }
+    .blocks tr:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; padding:14px 16px; } .blocks tr + tr { border-top:1px solid var(--line); } .blocks tbody tr > * { display:block; padding:0; border:0; }
+    .blocks th { grid-column:1/-1; } .blocks td { padding-left:46px !important; color:var(--soft); font-size:14px; } .blocks td small { display:inline; } .blocks td small::before { content:", "; } .blocks td.st small { display:block; } .blocks td.st small::before { content:none; }
+    .past td.when::before { content:"Removed: "; } .past td:is(.when, .acts) { grid-column:1/-1; } .past td.acts { padding-top:6px !important; } .blocks.past td.acts small::before { content:none; }
+    .blocks td.st { grid-column:1/-1; } .blocks td.st.fine { display:none; } .blocks td.last { grid-column:1/-1; } .blocks td.last::before { content:"Last login: "; }
+    .compact.app { grid-template-columns:48px minmax(0,1fr); font-size:14px; line-height:1.4; } .compact main { padding:14px 12px 28px; gap:14px; }
+    .compact h1 { font-size:20px; } .compact h2.large { font-size:17px; } .compact small, .compact p.soft, .compact .todo .soft { font-size:12.5px; line-height:1.4; } .compact .pill { font-size:12px; padding:2px 8px; }
+    [data-menu=closed] .compact #menu { padding:8px 4px; } .compact .face { width:28px; height:28px; font-size:11px; } .compact .bigface { width:40px; height:40px; font-size:14px; }
+    .compact main :is(button, .button, input[type=search], input[type=date], select):not(.plain, .linkish, .hide, .screen *, .times *) { min-height:40px; font-size:14px; padding-inline:12px; } .compact main .plain { width:40px; height:40px; }
+    .compact .head { flex-wrap:nowrap; } .compact .head > :first-child { flex:1 1 0; } .compact .tabs { gap:18px; } .compact .tabs a { padding:8px 2px; } .compact .number { font-size:12px; padding:0 7px; }
+    .compact .filters { gap:8px; } .compact .filters:not(.logfilters) { flex-wrap:nowrap; } .compact .filters:not(.logfilters) input { flex:1 1 0; }
+    .compact .logfilters label:not(.all) { flex:1 1 130px; font-size:12px; } .compact .stack { gap:10px; }
+    .compact .todo { display:grid; grid-template-columns:20px minmax(0,1fr); gap:6px 10px; padding:12px; align-items:start; } .compact .todo svg { width:20px; height:20px; } .compact .todo > :is(.button, form) { grid-column:2; justify-self:start; }
+    .compact .server { padding:12px; gap:8px; } .compact .server p:has(.pill) { flex-wrap:nowrap; align-items:center; }
+    .compact .folders > header { flex-wrap:nowrap; padding:10px 12px; } .compact .folders > header > div { flex:1; } .compact .grouphead { padding:7px 12px; font-size:13px; } .compact .grouphead small { font-size:12px; }
+    .compact .folder { display:grid; grid-template-columns:20px minmax(0,1fr); gap:6px 10px; padding:12px; align-items:start; } .compact .folder svg { width:20px; height:20px; } .compact .folder > :is(.by, .button) { grid-column:2; justify-self:start; } .compact .folder p { font-size:13px; margin-top:2px; }
+    .compact .address { font-size:12.5px; padding:8px 10px; }
+    .compact .blocks tr:not([hidden]) { padding:10px 12px; gap:2px 10px; } .compact .blocks td { padding-left:40px !important; font-size:12.5px; } .compact .blocks td small { font-size:12.5px; } 
+    .compact .blocks:not(.past) td:nth-child(2) { grid-column:1/-1; } .compact .blocks:not(.past) td.last { grid-column:1; grid-row:3; } .compact .blocks:not(.past) td.st { grid-column:2; grid-row:3; padding-left:0 !important; text-align:right; } .compact .blocks td.st small { display:none; } .compact .person { gap:12px; } .compact .past td.when { grid-column:2; padding-left:0 !important; }
+    .compact .allexams tr:not([hidden]) { padding:10px 12px; gap:2px; } .compact .allexams td { font-size:13px; } .compact .allexams.now tr:not([hidden]) { grid-template-columns:minmax(0,1fr) auto; column-gap:12px; } .compact .allexams.now tr > * { grid-column:1/-1; } .compact .allexams.now td:nth-child(2) { grid-column:1; grid-row:2; } .compact .allexams.now td:nth-child(4) { grid-column:2; grid-row:2; color:var(--soft); } .compact .allexams td .row { padding-top:6px; } .compact .row { gap:8px; }
+    .compact .logday { padding:7px 12px; font-size:13px; } .compact .entry { padding:9px 12px; gap:2px 10px; grid-template-columns:38px minmax(0,1fr); } .compact .entry :is(time, small) { font-size:12.5px; } .compact .entry div:nth-child(2) small { display:inline; margin-left:6px; } .compact .logend { padding:10px 12px; font-size:13px; }
+    .compact .inside { padding:16px; gap:14px; } .compact .personrow { padding:9px 12px; } .compact .facts { gap:6px 16px; } .compact .options label { padding:10px 12px; } .compact .advice { padding:12px; }
+
+    /* The professor's pages */
+    .onphone { display:inline; }
+    .compact .head:has(> .row .button) { flex-wrap:wrap; } .compact .head:has(> .row .button) > :first-child { flex:1 1 100%; } .compact .head > .row { gap:6px; } .compact .head > .row .button { padding-inline:10px; white-space:nowrap; font-size:13px; } .compact .csv span { display:none; }
+    .compact nav[aria-label=Exam] { gap:14px; } .compact nav[aria-label=Exam] a { font-size:13.5px; gap:5px; }
+    .compact .examrow { padding:12px; gap:6px; } .compact .examrow h2 { font-size:15px; } .compact .examrow .what { margin-bottom:6px; }
+    .compact .head:has(> .key) { flex-wrap:wrap; gap:4px 12px; } .compact .head:has(> .key) > :first-child { flex:none; } .compact .key { font-size:12.5px; } .compact .switch span { padding-inline:8px; white-space:nowrap; } .compact .folder:not(:has(> svg)) { display:block; }
+    .compact .path > div { padding:10px 12px; gap:3px; } .compact .path b { font-size:16px; } .compact .path h2 { font-size:12px; } .compact .todo:has(> h2) { display:block; }
+    .compact .filters.three { flex-wrap:wrap; } .compact .filters.three input { flex:1 1 100%; } .compact .filters.three select { flex:1 1 40%; min-width:0; }
+    .compact :is(.kids, .apps) { min-width:0; } .compact :is(.kids, .apps) thead { display:none; } .compact :is(.kids, .apps), .compact :is(.kids, .apps) tbody { display:block; } .compact :is(.kids, .apps) tr:not([hidden]) { display:grid; gap:2px 10px; padding:10px 12px; align-items:center; } .compact :is(.kids, .apps) tr + tr { border-top:1px solid var(--line); } .compact :is(.kids, .apps) tr > * { display:block; width:auto; min-width:0; padding:0; border:0; }
+    .compact .kids tr:not([hidden]) { grid-template-columns:24px minmax(0,1fr) auto; } .compact .kids .tick { grid-row:1/3; } .compact .kids th { grid-column:2; } .compact .kids th small { display:inline; margin-left:6px; } .compact .kids .f { grid-column:2; } .compact .kids .f .bar { display:none; } .compact .kids .c { grid-column:3; grid-row:2; } .compact .kids .states { justify-content:flex-end; max-width:150px; } .compact .kids .r { grid-column:3; grid-row:1; font-size:12.5px; color:var(--soft); text-align:right; } .compact .kids #nobody > td { grid-column:1/-1; }
+    .compact .apps tr:not([hidden]) { grid-template-columns:minmax(0,1fr) auto; } .compact .apps .much { font-size:12.5px; color:var(--soft); text-align:right; } .compact .apps .so { grid-column:1; } .compact .apps .go { grid-column:2; }
+}

@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "icons.html" import icon %}{% from "parts.html" import n %}
+{% extends "base.html" %}{% from "icons.html" import icon %}{% from "parts.html" import n, count_of %}
 {% block title %}Exams{% endblock %}
 {% block content %}
 {% if did %}<p class="said" role="status" data-once>{{ did }}</p>{% endif %}
@@ -8,13 +8,16 @@
 <a class="button main" href="/exams/new">{{ icon("plus") }}New exam</a></section>
 {% else %}
 {% set finished = cards | selectattr("stage", "equalto", 5) | list %}{% set current = cards | rejectattr("stage", "equalto", 5) | list %}{% set need = cards | selectattr("waiting") | list | length %}
-<div class="head"><div><h1>Exams</h1><p class="soft">{{ "%s %s something from you." | format(n(need, "exam"), "needs" if need == 1 else "need") if need else "Nothing is waiting for you." }}</p></div><a class="button main" href="/exams/new">{{ icon("plus") }}New exam</a></div>
-<nav class="tabs" aria-label="Which exams"><a href="/" {% if not done %}aria-current="page"{% endif %}>In progress {{ current | length }}</a><a href="/?done=1" {% if done %}aria-current="page"{% endif %}>Finished {{ finished | length }}</a></nav>
-<section class="card flush lines">{% for e in (finished if done else current) %}{% set w = e.waiting | first %}
-<article class="examrow"><div><h2><a href="/exams/{{ e.id }}">{{ e.name }}</a></h2><small>{% if e.students %}{{ n(e.students, "student") }}, {% endif %}{{ e.created_at.strftime("%-d %B %Y") }}</small></div>
+<div class="head"><div><h1>Exams</h1><p class="soft">{{ "%s %s something from you." | format(n(need, "exam"), "needs" if need == 1 else "need") if need else "Nothing is waiting for you." }}</p></div><a class="button{{ " main" if not need }}" href="/exams/new">{{ icon("plus") }}New exam</a></div>
+<nav class="tabs" aria-label="Which exams"><a href="/" {% if not done %}aria-current="page"{% endif %}>In progress {{ count_of(current | length) }}</a><a href="/?done=1" {% if done %}aria-current="page"{% endif %}>Finished {{ count_of(finished | length) }}</a></nav>
+{% macro row(e, first=false) %}{% set w = e.waiting | first %}
+<article class="examrow"><div><h2><a href="/exams/{{ e.id }}">{{ e.name }}</a></h2><small>{% if e.students %}{{ n(e.students, "student") }}, {% endif %}{{ e.created_at | date }}</small></div>
   <div><span class="stages" aria-hidden="true">{% for i in (1, 2, 3, 4) %}<i class="{{ "done" if i < e.stage else "now" if i == e.stage }}"></i>{% endfor %}</span><small>{{ e.line }}</small></div>
-  <div>{% if w %}<a class="button" href="{{ "/exams/" ~ e.id if w.post else w.href }}">{{ "Start review" if w.post.reviewer else w.button }}</a>{% if e.waiting | length > 1 %}<small>and {{ n(e.waiting | length - 1, "other thing") }}</small>{% endif %}
-    {% else %}<small>{{ {1: "Moving files", 2: "The server is working", 5: "Nothing left to do"}.get(e.stage, "The reviewers are working") }}</small>{% endif %}</div></article>
-{% else %}<div class="examrow"><p class="soft">{{ "No exam is finished yet." if done else "No exams here." }}</p></div>{% endfor %}</section>
+  <div>{% if w %}<p class="what">{{ w.title }}</p><a class="button{{ " main" if first }}" href="{{ "/exams/" ~ e.id if w.post else w.href }}">{{ "Open the exam" if w.post else w.button }}</a>{% if e.waiting | length > 1 %}<small>and {{ n(e.waiting | length - 1, "other thing") }}</small>{% endif %}
+    {% else %}<small>{{ {1: "Moving files", 2: "The server is working", 5: "Nothing left to do"}.get(e.stage, "The reviewers are working") }}</small>{% endif %}</div></article>{% endmacro %}
+<section class="card flush lines">{% for title, its in (("Needs you", current | selectattr("waiting") | list), ("Going on without you", current | rejectattr("waiting") | list)) if its and not done %}
+<h2 class="grouphead"><span>{{ title }}</span><span class="number{{ " amber" if title == "Needs you" }}">{{ its | length }}</span></h2>{% for e in its %}{{ row(e, loop.first and title == "Needs you") }}{% endfor %}{% endfor %}
+{% if done %}{% for e in finished %}{{ row(e) }}{% endfor %}{% endif %}
+{% if not (finished if done else current) %}<div class="examrow"><p class="soft">{{ "No exam is finished yet." if done else "No exams here." }}</p></div>{% endif %}</section>
 {% endif %}
 {% endblock %}

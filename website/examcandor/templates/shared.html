@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% from "parts.html" import n, who %}{% from "icons.html" import icon %}
-{% block title %}{{ exam.name ~ ": violations" if exam else "This link no longer works" }}{% endblock %}
+{% block compact %}{% endblock %}{% block title %}{{ exam.name ~ ": violations" if exam else "This link no longer works" }}{% endblock %}
 {% block style %}{% if exam %}<link rel="stylesheet" href="/static/shared.css">{% endif %}{% endblock %}
 {% block main %} class="{{ "watch" if exam else "ended" }}"{% endblock %}
 {% block content %}

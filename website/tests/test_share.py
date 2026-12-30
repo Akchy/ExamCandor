@@ -202,7 +202,7 @@ def test_every_tab_but_settings_can_share(guilty):
     tab = lambda at: guilty.prof.get(f"{guilty.exam}{at}", headers={"Accept": "text/html"}).text  # noqa: E731
     button = lambda at: re.search(r'<a [^>]*id="sharing"[^>]*>([^<]*)</a>', tab(at))  # noqa: E731
     for at in ("", "/students", "/results"):
-        assert button(at)[1] == "Share the results" and "data-box" in button(at)[0]
+        assert button(at)[1] == "Share" and "data-box" in button(at)[0]
     link_of(guilty)
     for at in ("", "/students", "/results"):
         assert button(at)[1].startswith("Shared until ") and "main" not in button(at)[0] and "Stop sharing" not in tab(at)

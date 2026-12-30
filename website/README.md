@@ -69,7 +69,11 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
   The page gets 100 lines at a time: `log.js` loads the next ones when the end comes near, and without it there is a "Show older" button.
 - **Several professors for one exam** (`exam_professors`): all have the same rights. The results say who decided, and nobody overwrites
   another's decision without having seen it.
-- The professor's pages of an exam: Overview (the four stages, and what is waiting), Students, Results and Settings.
+- The professor's list of exams has two groups, "Needs you" and "Going on without you", and says what each exam needs (`home.todos`).
+- The professor's pages of an exam: Overview (the four stages, and what is waiting), Students, Results and Settings. Only one button at the top is
+  black, the next step (`exam_head` in `parts.html`). In Students, each student has one state in words. In Results, "Violation" and "No action"
+  save at once and open the next undecided student. "Take it back" undoes a decision.
+- **On a phone**, the pages of admins and professors are compact (`static/compact.css`, the class `compact`), but not the review screen or the shared page.
 
 ## In Docker, without the AI model
 

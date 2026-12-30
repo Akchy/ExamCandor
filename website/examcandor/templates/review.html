@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "icons.html" import icon %}{% block title %}Review {{ exam.name }}{% endblock %}
+{% extends "base.html" %}{% from "icons.html" import icon %}{% block compact %}{% endblock %}{% block title %}Review {{ exam.name }}{% endblock %}
 {% block style %}<link rel="stylesheet" href="/static/review.css">{% endblock %}
 {% block main %} id="review" data-exam="{{ exam.id }}" data-owner="{{ "1" if owner }}"{% endblock %}
 {% block content %}

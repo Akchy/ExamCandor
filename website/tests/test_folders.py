@@ -92,7 +92,7 @@ def test_a_decision_says_whose_it_is_and_is_not_overwritten_unseen(two):
     assert old == "none" and decide(two.a, stamp(two.a)).status_code == 303
     assert "<small>by you</small>" in two.a.get(f"{two.exam}/results").text and "<small>by prof</small>" in two.b.get(f"{two.exam}/results").text
     res = decide(two.b, old, "no_action")
-    assert res.status_code == 400 and "prof has saved a decision" in res.text and "Violation, by prof, today" in two.b.get(f"{two.exam}/results").text
+    assert res.status_code == 400 and "prof has saved a decision" in res.text and 'Violation</span><small>by prof, today' in two.b.get(f"{two.exam}/results").text
     assert decide(two.b, stamp(two.b)).status_code == 303 and "<small>by prof</small>" in two.b.get(f"{two.exam}/results").text  # nothing new
     assert decide(two.b, stamp(two.b), "no_action").status_code == 303 and "<small>by prof2</small>" in two.a.get(f"{two.exam}/results").text
 

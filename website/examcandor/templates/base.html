@@ -5,9 +5,9 @@
 <title>{% block title %}{% endblock %} · ExamCandor</title>
 <link rel="icon" href="/static/logo.svg" type="image/svg+xml">
 <script src="/static/boot.js"></script>
-<link rel="stylesheet" href="/static/style.css">{% if user and user.role == "admin" %}<link rel="stylesheet" href="/static/admin.css">{% endif %}{% block style %}{% endblock %}
+<link rel="stylesheet" href="/static/style.css">{% if user and user.role != "reviewer" %}<link rel="stylesheet" href="/static/compact.css">{% endif %}{% if user and user.role == "admin" %}<link rel="stylesheet" href="/static/admin.css">{% endif %}{% block style %}{% endblock %}
 </head>
-<body{% if user %} class="app{{ " admin" if user.role == "admin" }}"{% endif %}>
+<body{% if user %} class="app{{ " admin" if user.role == "admin" }}{% block compact %}{{ " compact" if user.role != "reviewer" }}{% endblock %}"{% endif %}>
 {% if user %}
 {% set at = request.url.path %}
 <nav id="menu" aria-label="Main">
