@@ -23,8 +23,8 @@ for (const e of ["scroll", "resize"]) addEventListener(e, next, { passive: true 
 /* How far a tall section with a fixed screen in it has been scrolled, 0 to 1 */
 const through = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
 
-/* Buttons lean towards the mouse */
-const leaning = $$(".btn").map(el => ({ el, x: 0, y: 0 }));
+/* Buttons lean towards the mouse. Not the one in the header: it would cover "Log in" */
+const leaning = $$(".part .btn").map(el => ({ el, x: 0, y: 0 }));
 each(document.body, () => { if (still || M.idle) return; for (const b of leaning) { const r = b.el.getBoundingClientRect(); if (r.bottom < -99 || r.top > innerHeight + 99) continue; const dx = M.x - (r.left + r.width / 2 - b.x), dy = M.y - (r.top + r.height / 2 - b.y), near = Math.abs(dx) < r.width / 2 + 50 && Math.abs(dy) < r.height / 2 + 50; b.x += ((near ? dx * .28 : 0) - b.x) * .18; b.y += ((near ? dy * .35 : 0) - b.y) * .18; b.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`; } });
 
 /* A picture made by the graphics card. It gets coarser by itself on a slow computer. heavy: even the coarsest is slow */

@@ -103,3 +103,7 @@ def test_it_says_where_the_recordings_are_and_answers_plainly(visitor):
     page = visitor().get("/").text
     assert "The recordings stay home." in page and "outside AI service" in page and "No. It can miss a moment" in page
     assert page.count("<details") == 3 and "cost?" not in page
+
+
+def test_the_button_in_the_header_does_not_move_over_log_in():
+    assert 'leaning = $$(".part .btn")' in (HERE / "static" / "front.js").read_text()
