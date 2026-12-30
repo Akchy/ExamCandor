@@ -243,4 +243,4 @@ def test_one_button_is_black_and_the_stages_have_their_own_style(setup):
     assert black("") == black("/students") == black("/results") == ["Share"]
     static = pathlib.Path(review.__file__).parent / "static"
     assert len(re.findall(r"^\.path \{", (static / "style.css").read_text(), re.M)) == 1  # a second one made the stages a grey block
-    assert " compact" in tab("") and " compact" not in setup.prof.get(f"{setup.exam}/review").text and " compact" not in setup.rev.get("/").text
+    assert " compact" in tab("") and " compact" not in setup.prof.get(f"{setup.exam}/review").text and " compact" in setup.rev.get("/").text and " compact" not in setup.rev.get(f"{setup.exam}/review").text

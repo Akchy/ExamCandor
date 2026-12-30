@@ -14,9 +14,10 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
   back" undoes it. If the two answers differ, the flag is asked again. New pictures found later always go to the app's own flag. Each picture can
   also have its own note. The results and the CSV show all of them.
 - **The flags of a student** are one row above the recording, in the order they are answered. The student list sorts and filters, and the next
-  student follows its order. `?app=email` and `?show=unsure` in the address show only those flags, with "Show all" to leave that.
+  student follows its order. After the last answer the next student opens by itself, and a line says how the last one ended, with "Look again". It
+  stays if part of the recording was not checked, or if only an old answer was changed (`onward` in `static/review.js`). `?app=email` and `?show=unsure` in the address show only those flags, with "Show all" to leave that.
 - **The review screen** plays the whole exam as one line, although it is many videos. The recording can be made smaller by dragging the bar
-  under it. "?" shows what is allowed in the exam, also to reviewers. A reviewer has two pages: "Your reviews" and the review screen.
+  under it. "What is allowed" (the key "?") shows the rules of the exam, also to reviewers. On a phone the three answers stay at the bottom of the screen. A reviewer has two pages: "Your reviews" and the review screen.
 - **Confirm, Dismiss, or Not sure.** Not sure goes to the professor. The answer is kept with every moment of the flag, so old
   answers survive if the grouping changes. If checking again finds new pictures, the flag is asked again.
 - **How often the check looks at the screen** (`exams.every`, `templates/every.html`): one picture every 5, 10, 15 or 20 seconds, chosen in the last
@@ -73,7 +74,7 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
 - The professor's pages of an exam: Overview (the four stages, and what is waiting), Students, Results and Settings. Only one button at the top is
   black, the next step (`exam_head` in `parts.html`). In Students, each student has one state in words. In Results, "Violation" and "No action"
   save at once and open the next undecided student. "Take it back" undoes a decision.
-- **On a phone**, the pages of admins and professors are compact (`static/compact.css`, the class `compact`), but not the review screen or the shared page.
+- **On a phone**, all pages behind the login are compact (`static/compact.css`, the class `compact`). The review screen has its own rules in `review.css`, and the shared page has none.
 
 ## In Docker, without the AI model
 

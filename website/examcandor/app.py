@@ -308,6 +308,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
                 return page(request, "exams.html", cards=cards, done=done, did=f"“{again['name']}” is back." if again else "",
                             undo={"text": f"“{gone['name']}” was deleted.", "to": f"/exams/{gone['id']}/undo"} if gone else None)
             cards = [home.reviewer_card(c, user, e) for e in exams.mine(c, user)]
+        cards.sort(key=lambda e: 0 if 0 < e["left"] < e["flags"] else 1 if e["left"] else 2)  # what was begun, then what can begin
         return page(request, "home.html", cards=cards, done=done)
 
     @app.get("/exams/new")

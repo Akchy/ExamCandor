@@ -15,7 +15,7 @@
     <small id="status" role="status"></small>
     <div class="mine"><span class="bar" id="bar"><progress id="progress" max="1" value="0" aria-hidden="true"></progress></span><small id="totals"></small></div>
     <button type="button" id="undo" class="plain" disabled aria-label="Undo" title="Undo (U)">{{ icon("undo", 20) }}</button>
-    <button type="button" id="help" class="plain" aria-label="What is allowed, and keys" title="What is allowed, and keys (?)">{{ icon("help", 20) }}</button>
+    <button type="button" id="help" class="plain" aria-label="What is allowed, and keys" title="What is allowed, and keys (?)">{{ icon("help", 20) }}<span>What is allowed</span></button>
   </div>
   <p id="only" hidden>Showing only: <b id="onlywhat"></b> <button type="button" id="showall" class="linkish">Show all</button></p>
   <p id="empty" class="card quiet">Choose a student.</p>
@@ -80,6 +80,7 @@
     </div>
   </div>
 </section>
+<div id="gone" role="status" hidden><span></span><button type="button">Look again</button></div>
 <dialog id="helpbox" aria-labelledby="helptitle"><div class="inside"><header><div><h2 class="large" id="helptitle">What is allowed, and how to answer</h2><p class="soft">{{ exam.name }}</p></div><button type="button" class="plain" id="closehelp" aria-label="Close">{{ icon("close") }}</button></header>
   <section class="meaning"><p><b>Confirm</b> when the app is open or in use. Whether it is a violation is the professor's decision.</p><p><b>Dismiss</b> when the AI model is wrong, or when it is only a tab, a bookmark or a logo.</p><p><b>Not sure</b> {{ "keeps the flag for later." if owner else "sends the flag to the professor. A note helps." }}</p></section>
   <section><h3>In this exam</h3>

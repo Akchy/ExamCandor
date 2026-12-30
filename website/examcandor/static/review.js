@@ -64,26 +64,32 @@ function shownStudents() {
   const named = s => words.every(w => /^\d+$/.test(w) ? String(s.number).startsWith(w) || (s.name || "").includes(w) : called(s).toLowerCase().includes(w));
   return ordered().filter(s => named(s) && (matches(s) || s.id === student?.id && !words.length));
 }
-function nextStudent() {   // the next one down the list, then from the top
+function nextStudent(test = s => ofApp(s).some(needs)) {   // the next one down the list, then from the top
   const its = ordered(), at = its.findIndex(s => s.id === student?.id);
-  return [...its.slice(at + 1), ...its.slice(0, Math.max(0, at))].find(s => ofApp(s).some(needs));
+  return [...its.slice(at + 1), ...its.slice(0, Math.max(0, at))].find(test);
 }
 function appName() {   // of the app that a link asked for
   const [key, f] = students.flatMap(s => Object.entries(s.apps)).find(([app]) => app.split("/")[0] === only.app) || ["", { name: "" }];
   return key === only.app ? f.name : f.name.split(": ")[0];
 }
 function work(s) {   // the line under a student's name
-  const doubts = OWNER ? s.unsure : 0;
-  if (s.left || doubts) return [s.left && `${s.left} to review`, doubts && `${doubts} not sure`].filter(Boolean).join(", ");
-  return !over(s) ? s.stopped ? "Not checked yet" : "Being checked" : s.unsure ? "Not sure" : s.flags ? "Reviewed" : "No flags";
+  if (s.left) return "To review";
+  if (OWNER && s.unsure) return "Not sure";
+  const what = [s.confirmed && `${s.confirmed} confirmed`, s.unsure && `${s.unsure} for the professor`, s.marked && `${s.marked} marked`].filter(Boolean);
+  if (!over(s)) what.push(s.stopped ? "not checked yet" : "being checked");
+  const text = what.join(", ") || (s.flags ? "All dismissed" : "No flags");
+  return text[0].toUpperCase() + text.slice(1);
 }
-function counted(s) {   // what the AI model found and nobody dismissed, and what people marked
-  return [["violation", found(s, "violation"), "violation flag"], ["suspicious", found(s, "suspicious"), "suspicious flag"], ["marked", s.marked, "moment"]].filter(([, n]) => n).map(([cls, n, word]) => {
-    const e = el("span", cls === "marked" ? `⚑ ${n}` : n, `cnt ${cls}`);
-    e.title = many(n, word) + (cls === "marked" ? " the AI model missed, marked by a person" : ", without the dismissed ones");
-    e.setAttribute("role", "img"); e.setAttribute("aria-label", e.title);
-    return e;
-  });
+function counted(s) {   // how many flags wait for an answer, or else a dot: red, something is confirmed or marked. Orange, not sure. Green, all dismissed
+  const n = todo(s);
+  if (n) {
+    const e = el("span", n, `cnt ${s.left ? "" : "ask"}`);
+    e.title = `${many(n, "flag")} to review`; e.setAttribute("role", "img"); e.setAttribute("aria-label", e.title);
+    return [e];
+  }
+  const tone = s.confirmed || s.marked ? "found" : s.unsure ? "ask" : s.flags && over(s) ? "fine" : "", dot = el("i", undefined, `dot ${tone}`);
+  dot.setAttribute("aria-hidden", "true");   // the line under the name says it
+  return tone ? [dot] : [];
 }
 function drawStudents() {
   const shown = shownStudents(), focus = document.activeElement?.dataset?.id, top = $("students").scrollTop;
@@ -104,7 +110,7 @@ function drawStudents() {
   const what = [appName(), only.unsure && "Not sure"].filter(Boolean).join(", ");
   show("only", what); $("onlywhat").textContent = what;
   const sum = k => students.reduce((n, s) => n + s[k], 0), flags = sum("flags"), left = sum("left");
-  $("totals").textContent = `${flags - left} of ${many(flags, "flag")} answered`;
+  $("totals").replaceChildren(`${flags - left} of ${flags}`, el("span", ` ${flags === 1 ? "flag" : "flags"} answered`));   // a phone shows only the numbers
   $("progress").max = flags || 1; $("progress").value = flags - left;
   $("bar").className = `bar ${flags && !left ? "green" : "blue"}`;
 }
@@ -335,7 +341,7 @@ function place() {
   const t = now();
   $("headline").style.left = `${100 * t / examEnd()}%`;
   $("seek").value = t; $("seek").setAttribute("aria-valuetext", clock(t));
-  $("time").textContent = `${clock(t)} of ${clock(examEnd())}`;
+  $("time").textContent = clock(t);   // the end is on the line above
 }
 function load(n, t, play = false) {
   t = Math.max(0, t);
@@ -482,7 +488,7 @@ async function saveNotes() {
   if (saved) { const { stamp } = current; setUndo(() => send([item(f.app, { ...before, stamp })])); }
 }
 async function answer(value) {
-  const f = current, left = outs(f), before = answersOf(f), all = left.size === f.pictures.length;
+  const f = current, left = outs(f), before = answersOf(f), all = left.size === f.pictures.length, asked = needs(f);
   if (all && value && value !== "dismissed") return;
   const answers = Object.fromEntries(f.pictures.map(p => [p.id, value && left.has(p.id) ? "dismissed" : value]));
   const saved = await send([item(f.app, { answers, note: $("note").value, ...typed(), stamp: f.stamp })]);
@@ -501,7 +507,26 @@ async function answer(value) {
     const s = nextStudent();
     if (s) return openStudent(s.id);
   }
-  choose(rest || null);
+  const next = !rest && asked && onward(value);
+  if (!next) return choose(rest || null);
+  const was = student;
+  await openStudent(next.id);
+  tellDone(was);
+}
+// The student to open by itself after the last answer. Nobody, if a part was not checked, because somebody must watch it.
+function onward(value) {
+  if (student.flags.some(f => !f.answer) || student.videos.some(v => v.state === "failed")) return null;
+  if (only.unsure) return value === "unsure" ? null : nextStudent();
+  return nextStudent(s => s.left);   // the doubts of a professor come last, and only when they ask for them
+}
+let telling;
+function tellDone(s) {
+  const n = w => s.flags.filter(f => f.answer === w).length, busy = s.videos.some(v => v.state !== "done");
+  const what = [["confirmed", "confirmed"], ["dismissed", "dismissed"], ["unsure", OWNER ? "not sure" : "for the professor"]].filter(([w]) => n(w)).map(([w, word]) => `${n(w)} ${word}`).join(", ");
+  show("gone", true);
+  $("gone").firstChild.textContent = `${called(s)}${busy ? ", so far" : " is done"}: ${what}.`;
+  $("gone").lastChild.onclick = () => { show("gone", false); run(async () => { await saveNotes(); await openStudent(s.id); choose(student.flags[0]); }); };
+  clearTimeout(telling); telling = setTimeout(() => show("gone", false), 8000);
 }
 function again(f) {   // draw the flag as it is now
   current = refresh(f);

@@ -1,4 +1,4 @@
-/* A phone, for admins and professors: each person or student is a block, and everything is smaller, so that more fits. Buttons stay at least 40 pixels high. */
+/* A phone, for everybody: each person or student is a block, and everything is smaller, so that more fits. Buttons stay at least 40 pixels high. */
 @media (max-width:800px) {
     .blocks { min-width:0; } .blocks thead { display:none; } .blocks, .blocks tbody { display:block; }
     .blocks tr:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; padding:14px 16px; } .blocks tr + tr { border-top:1px solid var(--line); } .blocks tbody tr > * { display:block; padding:0; border:0; }

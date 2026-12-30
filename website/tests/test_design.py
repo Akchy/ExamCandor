@@ -5,7 +5,7 @@ import numpy as np
 
 from examcandor import pictures, recordings, review
 from test_access import new_exam
-from test_recordings import at_once, put, rows  # noqa: F401
+from test_recordings import add, at_once, put, rows  # noqa: F401
 from test_review import answer, flags_of, moment, setup  # noqa: F401
 
 PAGE = {"Accept": "text/html"}
@@ -72,6 +72,23 @@ def test_the_home_pages_say_what_is_next(setup, person):
     new_exam(setup.outsider, "Empty")
     assert "Empty" in home(setup.outsider) and "No recordings yet" in home(setup.outsider) and "Complete setup" in home(setup.outsider)
     assert "Start with the settings of" in setup.outsider.get("/exams/new").text and setup.rev.get("/exams/new").status_code == 404
+
+
+def test_a_reviewer_first_sees_the_exam_they_began(setup, data, pool):
+    newer = add(setup.prof, data)   # newer, and not begun
+    setup.prof.post(f"{newer}/name", data={"name": "Newer"})
+    setup.prof.post(f"{newer}/reviewers", data={"reviewer": [setup.rev.uid]})
+    with pool.connection() as c:
+        sid, vid = c.execute("SELECT s.id, v.id AS vid FROM students s JOIN videos v ON v.student_id = s.id WHERE s.exam_id = %s AND s.reviewer_id = %s LIMIT 1",
+                             [newer.split("/")[-1], setup.rev.uid]).fetchone().values()
+        c.execute("UPDATE exams SET checking = true, started_at = now()")
+        moment(c, vid, 10)
+    home = lambda: setup.rev.get("/", headers=PAGE).text  # noqa: E731
+    order = lambda: [home().index(f">{x}</a></h2>") for x in ("Newer", "Networks 1")]  # noqa: E731
+    assert order() == sorted(order()) and "1 flag to review</p>" in home() and "2 flags to review</p>" in home()
+    answer(setup.rev, setup.s1, flags_of(setup.rev, setup.s1)[0], "dismissed")
+    assert order() == sorted(order(), reverse=True) and home().count('class="button main"') == 1
+    assert ">Continue</a>" in home().split('class="button main"')[1][:120]
 
 
 def test_the_counts_follow_every_change(setup, pool):

@@ -76,7 +76,10 @@ user's rules and decisions here.
 - **The professor's pages have a new design, built in `website/`** (the user, 30 December): exams in two groups, "Needs you" and "Going on without
   you"; the four stages side by side; one black button, the next step; one state in words for each student, and sorting; "Violation" and "No action" save
   with one click, look the same, and open the next undecided student; and the admin's compact phone view. The mockup is
-  `website/mockups/professor-suggestions.html`. The review screen was left for the reviewer's view, which comes next.
+  `website/mockups/professor-suggestions.html`.
+- **The reviewer's pages have a new design, built in `website/`** (the user, 30 December): on a phone the three answers stay at the bottom; the player has one row
+  of buttons; the next student opens by itself after the last answer; the student list has one number, the flags to review, or a dot when a student is done;
+  and "Your reviews" begins with the exam that was begun. The professor's review screen is the same. The mockup is `website/mockups/reviewer-suggestions.html`.
 - **The professor chooses how often the check looks** (the user, 27 December): one picture
   every 5 (the default), 10, 15 or 20 seconds, with an approximate time and how many flags would still be found. The times are
   for the exam's own recordings; comparing other numbers of students is behind a button. Do not use the word "suggested" there. Fixed once the check has begun.
