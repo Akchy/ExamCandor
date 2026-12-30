@@ -66,7 +66,7 @@ user's rules and decisions here.
   `website/compose.override.yaml` (on this computer only, not in Git).
 - **The first page has five additions** (the user, 30 December): a part "The recordings stay home"; the dial starts at a marked moment and its marks
   can be tapped on a phone; the demo email has three questions, and its address is shown with "Copy"; "Straight answers", which says openly that it
-  can miss a moment and names no price; and the header stays visible. On a slow device a still picture replaces the moving owl.
+  can miss a moment, and has nothing about the server or the price (the user had that removed); and the header stays visible. On a slow device a still picture replaces the moving owl.
 - **The professor chooses how often the check looks** (the user, 27 December): one picture
   every 5 (the default), 10, 15 or 20 seconds, with an approximate time and how many flags would still be found. The times are
   for the exam's own recordings; comparing other numbers of students is behind a button. Do not use the word "suggested" there. Fixed once the check has begun.
