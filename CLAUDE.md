@@ -72,6 +72,7 @@ user's rules and decisions here.
   in a side panel with its professors, which can be changed also for uploaded exams, its log, and Delete at the bottom. Folders are in three
   groups: Needs you, Waiting for a professor, In use. On a phone each person is a block. The log has one Period choice with "Search all dates".
   A count is always a small badge, never in the same text as its heading or tab, also on the reviewer's page.
+  On a phone everything is compact (the user): smaller text and spacing, so that more fits.
 - **The professor chooses how often the check looks** (the user, 27 December): one picture
   every 5 (the default), 10, 15 or 20 seconds, with an approximate time and how many flags would still be found. The times are
   for the exam's own recordings; comparing other numbers of students is behind a button. Do not use the word "suggested" there. Fixed once the check has begun.
