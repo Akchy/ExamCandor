@@ -86,6 +86,7 @@ user's rules and decisions here.
 - **Security audit of the website** (31 December): a quick, partial one. The user had the five confirmed findings fixed the same day, with tests. Still open for the
   final server: behind a proxy all visitors may count as one address (`BEHIND_PROXY=1` alone is not enough, also in Docker), and the recordings folder must be
   closed to other accounts (`chmod 700`). Not checked: importing or simulating results, database upgrades, and changing an exam's settings after flags exist.
+  The user decided that the log itself keeps whose shared recording was watched, and only the developer can read that (`python -m examcandor log`); the admin's page does not say it.
   The report is outside Git, in `~/security-audit-skill/examcandor/run-1/`. Keep it private.
 - **Git:** `main` follows `git@github.com:Akchy/ExamCandor.git`, which the user made on 26 December. The history starts there. **Claude keeps
   it up to date (the user, 25 December):** commit each finished, tested piece of work with a short message. Do not push it. Stage files by

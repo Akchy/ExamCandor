@@ -4,6 +4,7 @@ python -m examcandor worker         check the videos of exams that were started
 python -m examcandor worker --pretend   the same without an AI model: makes up flags, to try the website (pretend.py)
 python -m examcandor import-run EXAM-ID FOLDER   bring in the results of a full run made with checker/
 python -m examcandor pictures         make all the small pictures now, so that the review never waits for them
+python -m examcandor log              print the whole log, with names of students and decisions: only for the developer
 python -m examcandor start-db         start the private database, if it is not running (serve does this too)
 python -m examcandor stop-db          stop the private database"""
 
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import uvicorn
 
-from . import accounts, db, localdb, mail, pictures
+from . import accounts, db, localdb, logbook, mail, pictures
 from .app import create_app
 from .importer import import_run
 from .recordings import Files
@@ -59,7 +60,7 @@ def work(pool, at_once: int, pretend: bool) -> None:
 def main():
     os.umask(0o077)
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["serve", "admin", "worker", "import-run", "pictures", "start-db", "stop-db"])
+    p.add_argument("command", choices=["serve", "admin", "worker", "import-run", "pictures", "log", "start-db", "stop-db"])
     p.add_argument("values", nargs="*")
     p.add_argument("--port", type=int, default=8400)
     p.add_argument("--at-once", type=int, default=80, help="videos checked at the same time (worker)")
@@ -85,6 +86,11 @@ def main():
         elif args.command == "pictures":
             os.nice(10)  # the website and the checking go first
             print(f"{pictures.all_of(pool, FILES):,} pictures are ready.")
+        elif args.command == "log":
+            signal.signal(signal.SIGPIPE, signal.SIG_DFL)  # less was closed before the end
+            with pool.connection() as c:
+                for line in logbook.full(c):
+                    print(line)
         else:
             # ORIGINS: the https address people use, once the site is opened to the university network.
             origins = os.environ.get("ORIGINS", f"http://localhost:{args.port}").split(",")

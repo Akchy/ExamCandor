@@ -480,10 +480,10 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
     def shared_video(token: str, vid: str):
         with pool.connection() as c:
             exam = found(share.behind(c, token))
-            found(share.whose(c, exam["id"], vid))
+            s = found(share.whose(c, exam["id"], vid))
             v = c.execute("SELECT * FROM videos WHERE id = %s", [vid]).fetchone()
             path = found(files.video(exam, v))
-            share.watched(c, exam["id"])
+            share.watched(c, exam["id"], s)
         return FileResponse(path, media_type=KINDS.get(v["suffix"], "video/mp4"))
 
     @app.get("/shared/{token}/videos/{vid}/picture")

@@ -1,6 +1,7 @@
 """The admin's log: what people did, in words. Students appear only as numbers. What the AI model found, and what people answered or
-decided, is left out."""
+decided, is left out. The entries themselves have more: `python -m examcandor log` prints them in full, for the developer on the server."""
 
+import json
 import re
 from datetime import date, datetime, timedelta
 
@@ -88,7 +89,8 @@ WORDS = {
     "shared results opened": ("result", lambda who, d: "Opened the shared results"),
     "shared recording watched": ("result", lambda who, d: "Watched a shared recording"),
 }
-GROUPS = {"flag answered": "answer", "student opened": "look", "video watched": "look", "decision": "decide"}  # many of these are one line
+GROUPS = {"flag answered": "answer", "student opened": "look", "video watched": "look", "decision": "decide",
+          "shared recording watched": "shared"}  # many of these are one line
 
 
 def _of(d: dict) -> str:
@@ -185,7 +187,7 @@ def _entry(r: dict, who: dict[str, dict], exams: dict[str, str]) -> dict:
     d = r["detail"]
     return {"at": r["at"].astimezone(), "who": by["shown"], "removed": by.get("removed", False), "role": by["role"].capitalize() if r["user_id"] else by["role"],
             "kind": kind, "text": text(who.get(r["subject"], {}).get("shown", "somebody"), d), "exam": exams.get(r["exam_id"], ""),
-            # Only a violation can be watched with the link, so the number would tell the decision. Older entries have it.
+            # Only a violation can be watched with the link, so the number would tell the decision. How many there were would hint at it.
             "group": GROUPS.get(r["base"]), "student": None if r["base"].startswith("shared ") else d.get("student"), "its": {}, "last": None}
 
 
@@ -203,7 +205,7 @@ def _add(e: dict, r: dict, at: datetime) -> None:
 
 def _said(e: dict) -> None:
     """Say a group in one line, with the students in it if there are several."""
-    if not e["group"]:
+    if e["group"] in (None, "shared"):
         return
     its = e["its"]
     name = lambda n: f"student {n}" if n else "a deleted student"  # noqa: E731
@@ -265,7 +267,24 @@ def read(c, f: dict) -> dict:
                     if e["group"]:
                         open_[key] = home = e
                     else:  # what this person did before something else is a line of its own
-                        open_ = {k: x for k, x in open_.items() if k[0] != r["user_id"]}
+                        open_ = {k: x for k, x in open_.items() if k[0] != r["user_id"] or k[2] == "shared"}
                 if e["group"]:
                     _add(home, r, e["at"])
     return part("")
+
+
+def full(c):
+    """Every entry with everything that is known about it, the oldest first, one line each: when | who | action | exam | whom | details. With names of students and what
+    was decided, so never for a page. The names are looked up now: an entry has only codes, because it cannot be deleted and a person's data can."""
+    clean = lambda x: "".join(ch if ch.isprintable() else "?" for ch in str(x))  # noqa: E731  a name could steer the terminal
+    with c.cursor(name="full") as cur:
+        cur.execute("""SELECT l.*, u.username, u.shown, u.role, e.name AS exam, t.username AS other, t.shown AS other_shown, s.number, s.name AS student, v.position
+            FROM log l LEFT JOIN users u ON u.id = l.user_id LEFT JOIN exams e ON e.id = l.exam_id LEFT JOIN users t ON t.id = l.subject
+            LEFT JOIN marks m ON m.id = split_part(l.subject, ' ', 1) LEFT JOIN videos v ON v.id = coalesce(m.video_id, split_part(l.subject, ' ', 1))
+            LEFT JOIN students s ON s.id = coalesce(v.student_id, split_part(l.subject, ' ', 1)) ORDER BY l.at, l.id""")
+        for r in cur:
+            who = f"{r['shown']} ({r['username']}, {r['role']})" if r["username"] else r["user_id"] or ("somebody with the link" if r["action"].startswith("shared ") else "the website")
+            about = [f"student {r['number']} “{r['student']}”" if r["number"] else "", f"video {r['position']}" if r["position"] else "", f"{r['other_shown']} ({r['other']})" if r["other"] else "",
+                     f"[{r['subject']}]" if r["subject"] else ""]
+            exam = f"exam “{r['exam']}” [{r['exam_id']}]" if r["exam"] else f"deleted exam [{r['exam_id']}]" if r["exam_id"] else ""
+            yield clean(" | ".join([f"{r['at'].astimezone():%Y-%m-%d %H:%M:%S}", who, r["action"], exam, " ".join(filter(None, about)), json.dumps(r["detail"], ensure_ascii=False) if r["detail"] else ""]))

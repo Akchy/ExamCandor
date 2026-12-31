@@ -69,8 +69,11 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
   deletes the folder by hand. A deleted exam keeps its folder on the server reserved until it is removed.
 - **The admin's log** (`logbook.py`, page Log): who did what and when, with search and filters. Every action written with `db.log` needs its
   words in `logbook.WORDS` (a test checks it). Its `detail` must hold no names of people or students, because entries cannot be deleted.
-  Students appear only as numbers; what was found, answered or decided is not shown. A recording watched with a shared link is logged without the
+  Students appear only as numbers; what was found, answered or decided is not shown. A recording watched with a shared link is shown without the
   student, because only a violation can be watched there. One page reads at most 20,000 entries (`logbook.MOST`). Actions of the same kind less than an hour apart are one line.
+  **The full log is for the developer only,** on the server: `python -m examcandor log`, in Docker `docker compose exec -T web python -m examcandor log | less`. It
+  has every entry with what was answered or decided and with the students' full names. The names are looked up when it is printed, so they are gone
+  once an exam is removed for good; the codes and numbers stay. Do not copy its output anywhere else.
   It begins with the last 7 days, says so, and "Search all dates" leaves that (`logbook.PERIODS`).
   The page gets 100 lines at a time: `log.js` loads the next ones when the end comes near, and without it there is a "Show older" button.
 - **Several professors for one exam** (`exam_professors`): all have the same rights. The results say who decided, and nobody overwrites

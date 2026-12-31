@@ -2,9 +2,11 @@
 
 import ast
 import re
+import sys
 import tracemalloc
 from datetime import datetime, timedelta, timezone
 
+from examcandor import __main__ as main
 from examcandor import db, logbook, recordings
 from examcandor.pretend import Pretend
 from examcandor.worker import Worker
@@ -50,6 +52,26 @@ def test_only_admins_see_it_and_it_names_no_student_and_no_outcome(setup):
     assert ("prof", "Marked something in a video of student 1", "Networks 1") in got and ("boss", "Added rev as a reviewer", "") not in got
     assert ("prof", "Added rev as a reviewer", "Networks 1") in got and ("The website", "Added rev as a reviewer", "") in got
     assert ("prof", "Chose the folder “December”: 3 students, 6 videos", "Networks 1") in got and ("prof", "Made the exam", "Networks 1") in got
+
+
+def test_the_developer_can_read_everything(setup, pool, data, monkeypatch, capsys, person):
+    answer(setup.rev, setup.s1, flags_of(setup.rev, setup.s1)[0], "confirmed")
+    setup.prof.post(f"/students/{setup.s1}/decision", data={"decision": "violation", "note": "x"})
+    setup.prof.get(f"/videos/{setup.v2}")
+    mark(setup.prof, setup.s1)
+    setup.prof.post(f"{setup.exam}/name", data={"name": "Net\x1b[2Jworks"})
+    monkeypatch.setattr(sys, "argv", ["examcandor", "log"])
+    monkeypatch.setattr(main.db, "connect", lambda url: pool)
+    monkeypatch.setattr(main.localdb, "start", lambda folder: "")
+    monkeypatch.setattr(pool, "close", lambda: None)
+    main.main()
+    out = capsys.readouterr().out
+    n = len(out.splitlines())
+    assert n == rows(pool, "SELECT count(*) AS n FROM log")[0]["n"] and "\x1b" not in out
+    for x in ("rev (rev, reviewer) | flag answered: 1 confirmed", "prof (prof, professor) | decision", "student 1 “Ann One” video 2", "| missed moment marked", "account created"):
+        assert x in out, x
+    assert "violation" in next(line for line in out.splitlines() if "| decision" in line)
+    monkeypatch.undo()
 
 
 def test_the_same_thing_again_and_again_is_one_line(setup, pool):

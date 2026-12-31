@@ -6,7 +6,7 @@ import re
 import pytest
 
 from conftest import SITE
-from examcandor import db, pictures
+from examcandor import logbook, pictures
 from test_recordings import add, at_once, rows  # noqa: F401
 from test_review import answer, flags_of, mark, moment, setup  # noqa: F401
 
@@ -96,11 +96,13 @@ def test_only_the_recordings_of_these_students_can_be_watched(guilty, visitor, p
         assert client.get(f"{link}/videos/{v}").status_code == 404
     assert client.get(f"/shared/{'x' * 43}/videos/{guilty.v1}").status_code == 404 and client.get(f"/videos/{guilty.v1}").status_code == 303
     got = rows(pool, "SELECT user_id, detail FROM log WHERE action = 'shared recording watched'")
-    assert got == [{"user_id": None, "detail": {}}]  # once an hour for an exam, and not whose: only a violation can be watched
-    with pool.connection() as c:  # an entry from before
-        db.log(c, None, "shared recording watched", guilty.exam.split("/")[-1], guilty.s1, student=1)
+    assert got == [{"user_id": None, "detail": {"student": 1}}]  # once an hour for a student
+    decide(guilty, guilty.s2)
+    client.get(link), client.get(f"{link}/videos/{guilty.v3}")
+    with pool.connection() as c:
+        assert any("somebody with the link | shared recording watched" in x and "student 2 “Bob Two”" in x for x in logbook.full(c))
     text = guilty.admin.get("/log", params={"who": "link"}).text
-    assert "Watched a shared recording" in text and "tudent 1" not in text.split('id="log"')[1] and "Logged in" not in text.split('id="log"')[1] and "Ann One" not in text
+    assert text.count("Watched a shared recording") == 1 and not re.search("tudent [12]", text.split('id="log"')[1]) and "Logged in" not in text.split('id="log"')[1] and "Ann One" not in text
     assert "Watched a shared" not in guilty.admin.get("/log", params={"who": "link", "q": "student 1"}).text
     decide(guilty, guilty.s1, "no_action")
     assert client.get(at).status_code == 404
