@@ -169,6 +169,20 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
             user = accounts.user_of(c, token)
             return user, exams.recent(c, user) if user and for_page else []
 
+    def still_in(request: Request) -> dict:
+        """The body can arrive long after the headers. Is this person still logged in?"""
+        request.state.user, _ = find_user(request.cookies.get(session_cookie), False)
+        if not request.state.user:
+            raise HTTPException(401)
+        return request.state.user
+
+    def after_body(request: Request) -> None:
+        """Runs when the form or JSON is there. An address that reads the body itself must call still_in after that."""
+        if request.method not in ("GET", "HEAD") and request.scope["path"] not in PUBLIC:
+            still_in(request)
+
+    app.router.dependencies.append(Depends(after_body))  # before the addresses are added, so that each of them gets it
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         path = request.scope["path"]
@@ -370,6 +384,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
     @app.post("/exams/{exam_id}/allowed")
     async def choose(request: Request, exam_id: str, user: dict = user_is("professor")):
         form = await request.form()
+        user = await run_in_threadpool(still_in, request)
 
         def save():
             with pool.connection() as c:
@@ -465,10 +480,10 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
     def shared_video(token: str, vid: str):
         with pool.connection() as c:
             exam = found(share.behind(c, token))
-            s = found(share.whose(c, exam["id"], vid))
+            found(share.whose(c, exam["id"], vid))
             v = c.execute("SELECT * FROM videos WHERE id = %s", [vid]).fetchone()
             path = found(files.video(exam, v))
-            share.watched(c, exam["id"], s)
+            share.watched(c, exam["id"])
         return FileResponse(path, media_type=KINDS.get(v["suffix"], "video/mp4"))
 
     @app.get("/shared/{token}/videos/{vid}/picture")
@@ -531,6 +546,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
             data += some
             if len(data) > upload.PIECE:
                 raise HTTPException(413)
+        user = await run_in_threadpool(still_in, request)
 
         def save() -> int | None:
             with pool.connection() as c:
@@ -886,6 +902,7 @@ def create_app(pool, origins: list[str], data: Path, post: mail.Mail | None = No
 
     def professors_box(request: Request, folder: str, back: str, status: int = 200, **values):
         with pool.connection() as c:
+            recordings.forget(c, files)
             now = recordings.professors(c, folder)
             others = [p for p in recordings.possible(c) if p["id"] not in {x["id"] for x in now}]
         return folders_page(request, status, box="professors.html", folder=folder, about=folder, to="/recordings/professors", now=now, others=others,

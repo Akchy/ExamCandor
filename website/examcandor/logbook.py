@@ -10,6 +10,7 @@ KINDS = {"login": "Logins and passwords", "people": "People", "exam": "Exams and
          "review": "Reviewing", "result": "Decisions and sharing"}
 SITE, LINK = "website", "link"  # who did it, if it was no account
 PAGE = 100
+MOST = 20_000  # entries read for one page. Many can be one line, or not be what is searched for
 PERIODS = {"7": "Last 7 days", "30": "Last 30 days", "all": "All dates", "dates": "Choose dates…"}
 IN = {"7": "in the last 7 days", "30": "in the last 30 days", "all": "in all dates", "dates": "in these dates"}
 APART = timedelta(hours=1)  # the same thing done again after a longer break is another line
@@ -85,7 +86,7 @@ WORDS = {
     "results shared": ("result", lambda who, d: "Shared the results with a link" + (f" for {d['days']} days" if "days" in d else "")),
     "sharing stopped": ("result", lambda who, d: "Stopped sharing the results"),
     "shared results opened": ("result", lambda who, d: "Opened the shared results"),
-    "shared recording watched": ("result", lambda who, d: "Watched a shared recording" + _of(d)),
+    "shared recording watched": ("result", lambda who, d: "Watched a shared recording"),
 }
 GROUPS = {"flag answered": "answer", "student opened": "look", "video watched": "look", "decision": "decide"}  # many of these are one line
 
@@ -184,22 +185,27 @@ def _entry(r: dict, who: dict[str, dict], exams: dict[str, str]) -> dict:
     d = r["detail"]
     return {"at": r["at"].astimezone(), "who": by["shown"], "removed": by.get("removed", False), "role": by["role"].capitalize() if r["user_id"] else by["role"],
             "kind": kind, "text": text(who.get(r["subject"], {}).get("shown", "somebody"), d), "exam": exams.get(r["exam_id"], ""),
-            "group": GROUPS.get(r["base"]), "student": d.get("student"), "inside": []}
+            # Only a violation can be watched with the link, so the number would tell the decision. Older entries have it.
+            "group": GROUPS.get(r["base"]), "student": None if r["base"].startswith("shared ") else d.get("student"), "its": {}, "last": None}
+
+
+def _add(e: dict, r: dict, at: datetime) -> None:
+    """Put an entry into the line e. Only what the line says is kept, because there can be very many: its = {student: {at, flags, videos, opened}}"""
+    e["last"], d = at, r["detail"]
+    x = e["its"].setdefault(d.get("student"), {"at": at, "flags": set(), "videos": set(), "opened": False})
+    if r["base"] == "flag answered":
+        x["flags"].add(r["subject"])
+    elif r["base"] == "video watched":
+        x["videos"].add((r["subject"], d.get("video")))
+    elif r["base"] == "student opened":
+        x["opened"] = True
 
 
 def _said(e: dict) -> None:
     """Say a group in one line, with the students in it if there are several."""
     if not e["group"]:
         return
-    its = {}  # {student: {at, flags, videos, opened}}
-    for r, at, d in e["inside"]:
-        x = its.setdefault(d.get("student"), {"at": at, "flags": set(), "videos": set(), "opened": False})
-        if r["base"] == "flag answered":
-            x["flags"].add(r["subject"])
-        elif r["base"] == "video watched":
-            x["videos"].add((r["subject"], d.get("video")))
-        elif r["base"] == "student opened":
-            x["opened"] = True
+    its = e["its"]
     name = lambda n: f"student {n}" if n else "a deleted student"  # noqa: E731
     one = name(next(iter(its))) if len(its) == 1 else ""
     if e["group"] == "answer":
@@ -228,12 +234,20 @@ def read(c, f: dict) -> dict:
         last = (datetime.fromisoformat(at), int(number)) if number else None
     except ValueError:
         last = None
-    out, open_ = [], {}
+    out, open_, seen = [], {}, 0
+
+    def part(next_: str) -> dict:
+        for x in out:
+            _said(x)
+        return {"entries": out, "next": next_}
     after = " AND (at, id) < (%(at)s, %(id)s)" if last else ""
     with c.cursor(name="log") as cur:  # read in parts, because a page is mostly full after the first
         cur.execute(f"SELECT *, split_part(action, ':', 1) AS base FROM log WHERE {where}{after} ORDER BY at DESC, id DESC",
                     {**values, **({"at": last[0], "id": last[1]} if last else {})})
         while rows := cur.fetchmany(1000):
+            if seen >= MOST:
+                return part(f"{last[0].isoformat()}/{last[1]}")
+            seen += len(rows)
             _numbers(c, rows)
             for r in rows:
                 e = _entry(r, who, exams)
@@ -242,20 +256,16 @@ def read(c, f: dict) -> dict:
                     continue
                 key = (r["user_id"], r["exam_id"], e["group"], e["at"].date())
                 home = open_.get(key) if e["group"] else None
-                if home and home["inside"][-1][1] - e["at"] > APART:
+                if home and home["last"] - e["at"] > APART:
                     home = None
                 if not home:
                     if len(out) == PAGE:
-                        for x in out:
-                            _said(x)
-                        return {"entries": out, "next": f"{before[0].isoformat()}/{before[1]}"}
+                        return part(f"{before[0].isoformat()}/{before[1]}")
                     out.append(e)
                     if e["group"]:
                         open_[key] = home = e
                     else:  # what this person did before something else is a line of its own
                         open_ = {k: x for k, x in open_.items() if k[0] != r["user_id"]}
                 if e["group"]:
-                    home["inside"].append((r, e["at"], r["detail"]))
-    for x in out:
-        _said(x)
-    return {"entries": out, "next": ""}
+                    _add(home, r, e["at"])
+    return part("")

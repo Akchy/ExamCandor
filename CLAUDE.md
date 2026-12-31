@@ -83,6 +83,10 @@ user's rules and decisions here.
 - **The professor chooses how often the check looks** (the user, 27 December): one picture
   every 5 (the default), 10, 15 or 20 seconds, with an approximate time and how many flags would still be found. The times are
   for the exam's own recordings; comparing other numbers of students is behind a button. Do not use the word "suggested" there. Fixed once the check has begun.
+- **Security audit of the website** (31 December): a quick, partial one. The user had the five confirmed findings fixed the same day, with tests. Still open for the
+  final server: behind a proxy all visitors may count as one address (`BEHIND_PROXY=1` alone is not enough, also in Docker), and the recordings folder must be
+  closed to other accounts (`chmod 700`). Not checked: importing or simulating results, database upgrades, and changing an exam's settings after flags exist.
+  The report is outside Git, in `~/security-audit-skill/examcandor/run-1/`. Keep it private.
 - **Git:** `main` follows `git@github.com:Akchy/ExamCandor.git`, which the user made on 26 December. The history starts there. **Claude keeps
   it up to date (the user, 25 December):** commit each finished, tested piece of work with a short message. Do not push it. Stage files by
   name and check them first: student data (`data/`, `recordings/`, `checker/data/`), videos and zips are ignored and must stay so.

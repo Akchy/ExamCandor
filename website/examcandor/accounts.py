@@ -18,6 +18,7 @@ SESSION_HOURS = 8
 FREE_TRIES = 5
 DEVICE_DAYS = 90
 SOURCE_TRIES = 60
+EVERY_TRIES = 120  # wrong passwords for one username in an hour, from all new browsers. One address alone cannot reach it.
 USERNAME = r"[a-z0-9][a-z0-9._-]{2,39}"
 USERNAME_RULE = "A username needs 3 to 40 letters, numbers, dots, dashes or underscores."
 ROLES = ("professor", "reviewer", "admin")
@@ -90,9 +91,18 @@ def _unique(c):
         raise Problem("That username is not available.") from None
 
 
+def _acting(c, by: str) -> None:
+    """The admins take turns, and one who was disabled or removed meanwhile does nothing more. Two could remove each other at the same moment."""
+    admins = c.execute("SELECT id, active FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE").fetchall()
+    if not any(a["id"] == by and a["active"] for a in admins):
+        raise Problem("Your own account is not active any more.")
+
+
 def create_user(c, username: str, role: str, by: str | None = None, full_name: str = "", email: str | None = None, department: str = "") -> str:
     """Make an account and return its first password, which must be replaced: a code that ends, or from the command line, one
     that does not."""
+    if by:
+        _acting(c, by)
     username = username.strip().lower()
     if not re.fullmatch(USERNAME, username):
         raise Problem(USERNAME_RULE)
@@ -109,6 +119,7 @@ def create_user(c, username: str, role: str, by: str | None = None, full_name: s
 
 def change_details(c, uid: str, by: str, new: dict) -> None:
     """new: from details"""
+    _acting(c, by)
     _not_removed(c, uid)
     with _unique(c):
         c.execute("UPDATE users SET full_name = %s, email = %s, username = %s, department = %s WHERE id = %s",
@@ -123,11 +134,13 @@ def _not_removed(c, uid: str) -> None:
 
 
 def reset_password(c, uid: str, by: str) -> str:
+    _acting(c, by)
     _not_removed(c, uid)
     password = _code()
     c.execute("UPDATE users SET password_hash = %s, must_change = true, code_expires = now() + make_interval(days => %s) WHERE id = %s",
               [hasher.hash(password), CODE_DAYS, uid])
     _forget(c, uid)
+    _forget_tries(c, uid)  # so that the new code works at once
     log(c, by, "password reset", subject=uid)
     return password
 
@@ -135,6 +148,7 @@ def reset_password(c, uid: str, by: str) -> str:
 def set_active(c, uid: str, active: bool, by: str) -> None:
     if uid == by:
         raise Problem("You cannot disable your own account.")
+    _acting(c, by)
     _not_removed(c, uid)
     c.execute("UPDATE users SET active = %s WHERE id = %s", [active, uid])
     if not active:
@@ -175,10 +189,7 @@ def remove(c, uid: str, by: str, typed: str, why: str = "left", heir: str = "") 
         raise Problem("You cannot remove your own account.")
     if why not in ("left", "erased"):
         raise Problem("Choose why this person is removed.")
-    # Two admins could remove each other at the same moment. They take turns, and the second is no admin any more.
-    admins = c.execute("SELECT id, active FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE").fetchall()
-    if not any(a["id"] == by and a["active"] for a in admins):
-        raise Problem("Your own account is not active any more.")
+    _acting(c, by)
     p = c.execute("SELECT username, role, removed_at, erased FROM users WHERE id = %s FOR UPDATE", [uid]).fetchone()
     if p["erased"] or p["removed_at"] and why == "left":
         raise Problem("This person was removed already.")
@@ -196,7 +207,8 @@ def remove(c, uid: str, by: str, typed: str, why: str = "left", heir: str = "") 
         raise Problem("Choose who takes over the exams. A deleted person cannot be restored, so the exams would stay locked.")
     c.execute("DELETE FROM folder_professors WHERE user_id = %s", [uid])
     if why == "erased":
-        c.execute("DELETE FROM login_failures WHERE username = ANY(%s)", [[f"login:{p['username']}", f"change:{uid}"]])
+        _forget_tries(c, uid)  # they contain the username
+        c.execute("DELETE FROM login_failures WHERE username = %s", [f"change:{uid}"])
         number = c.execute("SELECT count(*) + 1 AS n FROM users WHERE erased AND role = %s", [p["role"]]).fetchone()["n"]
         # "~" cannot be in a username, so nobody can have this one, and the old one is free again.
         c.execute("UPDATE users SET erased = true, active = false, removed_at = coalesce(removed_at, now()), full_name = %s, username = %s, email = NULL, "
@@ -208,6 +220,7 @@ def remove(c, uid: str, by: str, typed: str, why: str = "left", heir: str = "") 
 
 def restore(c, uid: str, by: str) -> str:
     """Bring back somebody who left, with a new code."""
+    _acting(c, by)
     if not c.execute("UPDATE users SET active = true, removed_at = NULL, removed_by = NULL WHERE id = %s AND removed_at IS NOT NULL AND NOT erased "
                      "RETURNING id", [uid]).fetchone():
         raise Problem("This person cannot be restored.")
@@ -219,6 +232,12 @@ def _forget(c, uid: str) -> None:
     """End this person's sessions, and treat every browser as new again."""
     c.execute("DELETE FROM sessions WHERE user_id = %s", [uid])
     c.execute("DELETE FROM devices WHERE user_id = %s", [uid])
+
+
+def _forget_tries(c, uid: str) -> None:
+    """Forget the wrong passwords of new browsers for this person."""
+    name = c.execute("SELECT username FROM users WHERE id = %s", [uid]).fetchone()["username"]
+    c.execute("DELETE FROM login_failures WHERE username = %s OR starts_with(username, %s)", [f"login:{name}", f"login:{name}:"])
 
 
 def _still(c, uid: str, checked: str) -> bool:
@@ -286,14 +305,14 @@ def _new_session(c, uid: str) -> str:
     return token
 
 
-def _wait_turn(c, key: str) -> None:
-    """Count a try. After 5 wrong ones each needs a longer wait, up to a minute."""
+def _wait_turn(c, key: str, free: int = FREE_TRIES) -> None:
+    """Count a try. After `free` wrong ones each needs a longer wait, up to a minute."""
     # Tries with one key take turns, and each counts as a failure until it turns out right.
     c.execute("SELECT pg_advisory_xact_lock(2, hashtext(%s))", [key])
     c.execute("DELETE FROM login_failures WHERE at < now() - interval '1 hour'")
     f = c.execute("SELECT count(*) AS n, extract(epoch FROM now() - max(at)) AS ago FROM login_failures "
                   "WHERE username = %s", [key]).fetchone()
-    if f["n"] >= FREE_TRIES and f["ago"] < (wait := min(60, 2 ** (f["n"] - FREE_TRIES + 1))):
+    if f["n"] >= free and f["ago"] < (wait := min(60, 2 ** (f["n"] - free + 1))):
         raise Problem(f"Too many tries. Wait {int(wait - f['ago']) + 1} seconds.")
     c.execute("INSERT INTO login_failures (username) VALUES (%s)", [key])
 
@@ -332,16 +351,20 @@ def log_in(pool, username: str, password: str, device: str | None = None, source
         if not known and c.execute("SELECT count(*) AS n FROM login_failures WHERE username = %s AND at > now() - interval "
                                    "'10 minutes'", [f"from:{source}"]).fetchone()["n"] >= SOURCE_TRIES:
             raise Problem("Too many wrong passwords came from your network. Try again in 10 minutes.")
-    key = f"known:{_hash(device)}" if known else f"login:{username}"
+    # Tries of new browsers count for the username and the address together, so that a stranger elsewhere blocks nobody. All addresses together have a
+    # higher limit, for passwords only: a one-time code is random and ends soon, and somebody who gets one has no known browser yet.
+    key = f"known:{_hash(device)}" if known else f"login:{username}:{source}"
     # The place comes first: a try that finds none is not counted as a wrong password.
     with _checking(f"user:{username}" if known else f"from:{source}", 1 if known else 2, known):
         with pool.connection() as c:
             _wait_turn(c, key)
+            if not known and not code:
+                _wait_turn(c, f"login:{username}", EVERY_TRIES)
             user = c.execute("SELECT id, password_hash, active, must_change, code_expires <= now() AS too_old FROM users WHERE username = %s", [username]).fetchone()
         right = _matches(user["password_hash"] if user else NOBODY, password[:201])
     with pool.connection() as c:
         if right and user and (user["must_change"] or not code) and _still(c, user["id"], user["password_hash"]):
-            c.execute("DELETE FROM login_failures WHERE username = %s", [key])
+            c.execute("DELETE FROM login_failures WHERE username = ANY(%s)", [[key] if known or code else [key, f"login:{username}"]])
             if user["too_old"]:
                 raise Problem("This code is too old. Ask the administrator for a new one.")
             c.execute("UPDATE users SET last_login = now() WHERE id = %s", [user["id"]])

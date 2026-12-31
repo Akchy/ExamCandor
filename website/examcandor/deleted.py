@@ -128,7 +128,7 @@ def resume(pool, files: Files) -> None:
 def finish(pool, files: Files, exam_id: str) -> bool:
     """Remove it now, if the time to undo is over. Safe to repeat. Returns whether nothing is left to do."""
     with pool.connection() as c:
-        e = c.execute("SELECT id, source FROM exams WHERE id = %s AND removing_at <= now() - make_interval(secs => %s) FOR UPDATE", [exam_id, UNDO + SLACK]).fetchone()
+        e = c.execute("SELECT id, source, source_mark FROM exams WHERE id = %s AND removing_at <= now() - make_interval(secs => %s) FOR UPDATE", [exam_id, UNDO + SLACK]).fetchone()
         if not e:
             return True
         if checking.busy(c, exam_id):  # nothing new can begin: claim() leaves out deleted exams
@@ -136,9 +136,9 @@ def finish(pool, files: Files, exam_id: str) -> bool:
         videos = set() if e["source"] else {v["id"] + v["suffix"] for v in c.execute(
             "SELECT v.id, v.suffix FROM videos v JOIN students s ON s.id = v.student_id WHERE s.exam_id = %s", [exam_id])}
         _clean(files.of(exam_id), videos)
-        if e["source"]:  # its professors can use the folder again
-            c.execute("INSERT INTO folder_professors SELECT %s, p.user_id FROM exam_professors p JOIN users u ON u.id = p.user_id "
-                      "WHERE p.exam_id = %s AND u.removed_at IS NULL ON CONFLICT DO NOTHING", [e["source"], exam_id])
+        if e["source"]:  # its professors can use the folder again, if it is still the same one
+            c.execute("INSERT INTO folder_professors SELECT %s, p.user_id, %s FROM exam_professors p JOIN users u ON u.id = p.user_id "
+                      "WHERE p.exam_id = %s AND u.removed_at IS NULL ON CONFLICT DO NOTHING", [e["source"], e["source_mark"], exam_id])
         c.execute("DELETE FROM exams WHERE id = %s", [exam_id])
     return True
 

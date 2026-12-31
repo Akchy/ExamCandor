@@ -1,9 +1,13 @@
 """Attacks that were tried on 16 December 2026, and the rule that every address checks whose exam it is."""
 
+import asyncio
+import json
 import re
+from urllib.parse import urlencode
 
 import pytest
 from fastapi.routing import APIRoute
+from fastapi.testclient import TestClient
 
 from conftest import GOOD, SITE
 from examcandor import accounts, method, pictures, recordings, review, upload
@@ -75,6 +79,94 @@ def test_strangers_cannot_lock_somebody_out(person, visitor):
     other = person("prof2", "professor")  # a known browser of one person is a stranger to another
     other.post("/logout")
     assert "Too many tries" in other.post("/login", data={"username": "prof", "password": GOOD}).text
+
+
+def from_address(app, address):
+    return TestClient(app, base_url=SITE, follow_redirects=False, headers={"Sec-Fetch-Site": "same-origin"}, client=(address, 50000))
+
+
+def test_a_stranger_elsewhere_does_not_block_a_code_or_a_new_browser(app, person, pool):
+    admin, prof = person("boss", "admin"), person("prof", "professor")
+    guess = lambda name: [from_address(app, "198.51.100.7").post("/login", data={"username": name, "password": "guess"}) for _ in range(6)][-1].text  # noqa: E731
+    code = lambda res: re.search(r"<code>(.+?)</code>", res.text)[1]  # noqa: E731
+    use = lambda at, its: from_address(app, at).post("/welcome", data={"username": "zoe.marsh", "code": its, "new": GOOD, "again": GOOD})  # noqa: E731
+    assert "Too many tries" in guess("prof")
+    assert from_address(app, "203.0.113.9").post("/login", data={"username": "prof", "password": GOOD}).status_code == 303
+    first = code(admin.post("/accounts", data={"username": "zoe.marsh", "role": "reviewer", "name": "Zoe Marsh", "email": "zoe@example.edu"}))
+    assert "Too many tries" in guess("zoe.marsh") and "Too many tries" in use("198.51.100.7", first).text
+    uid = rows(pool, "SELECT id FROM users WHERE username = 'zoe.marsh'")[0]["id"]
+    second = code(admin.post(f"/accounts/{uid}/reset"))
+    assert use("198.51.100.7", second).status_code == 303  # a new code works at once, also at the stranger's address
+    assert "Too many tries" in guess("zoe.marsh") and code(admin.post(f"/accounts/{uid}/reset"))
+    guess("zoe.marsh")
+    assert use("203.0.113.9", code(admin.post(f"/accounts/{uid}/reset"))).status_code == 303
+    guess("zoe.marsh")
+    assert rows(pool, "SELECT 1 FROM login_failures WHERE username LIKE '%%zoe.marsh%%'")
+    admin.post(f"/accounts/{uid}/remove", data={"username": "zoe.marsh", "why": "erased"})
+    assert not rows(pool, "SELECT 1 FROM login_failures WHERE username LIKE '%%zoe.marsh%%'")  # it would keep who they were
+
+
+def test_guesses_from_many_addresses_are_limited_together(person, pool, monkeypatch):
+    person("prof", "professor")
+    monkeypatch.setattr(accounts, "EVERY_TRIES", 8)
+    said = []
+    for n in range(12):
+        with pytest.raises(accounts.Problem) as e:
+            accounts.log_in(pool, "prof", "guess", source=f"198.51.100.{n}")
+        said.append(str(e.value))
+    assert [s.startswith("Too many tries") for s in said] == [False] * 8 + [True] * 4
+    with pytest.raises(accounts.Problem, match="Too many tries"):  # nobody learns which password is right
+        accounts.log_in(pool, "prof", GOOD, source="203.0.113.9")
+
+
+def held_back(app, client, method, path, body, kind, meanwhile):
+    """Send a request without its last byte, let something happen, and then send the end. Returns (status, text)."""
+    parts, got = [(body[:-1], True), (body[-1:], False)], []
+
+    async def receive():
+        if not parts:
+            await asyncio.sleep(3600)
+        if len(parts) == 1:
+            await asyncio.to_thread(meanwhile)
+        now, more = parts.pop(0)
+        return {"type": "http.request", "body": now, "more_body": more}
+
+    async def send(message):
+        got.append(message)
+    path, _, query = path.partition("?")
+    head = {"host": SITE.split("//")[1], "sec-fetch-site": "same-origin", "content-type": kind, "content-length": str(len(body)), "accept": "text/html",
+            "cookie": "; ".join(f"{k}={v}" for k, v in client.cookies.items())}
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": method, "scheme": "https", "path": path, "raw_path": path.encode(),
+             "query_string": query.encode(), "root_path": "", "headers": [(k.encode(), v.encode()) for k, v in head.items()], "client": ("testclient", 1), "server": ("exams.test", 443)}
+    asyncio.run(app(scope, receive, send))
+    return got[0]["status"], b"".join(m.get("body", b"") for m in got).decode()
+
+
+def test_a_request_that_was_held_back_ends_with_the_access(app, setup, person, pool):
+    form, old = "application/x-www-form-urlencoded", person("old.admin", "admin")
+    new = urlencode({"username": "second.door", "role": "admin", "name": "Second Door", "email": "second@example.edu"}).encode()
+    status, _ = held_back(app, old, "POST", "/accounts", new.replace(b"second", b"first"), form, lambda: None)
+    assert status == 200 and rows(pool, "SELECT 1 FROM users WHERE username = 'first.door'")  # one that is only slow still works
+    remove = lambda: setup.admin.post(f"/accounts/{old.uid}/remove", data={"username": "old.admin", "why": "left"})  # noqa: E731
+    status, text = held_back(app, old, "POST", "/accounts", new, form, remove)
+    assert status == 401 and "<code>" not in text and not rows(pool, "SELECT 1 FROM users WHERE username = 'second.door'")
+    assert rows(pool, "SELECT removed_at FROM users WHERE id = %s", old.uid)[0]["removed_at"]
+
+    f = flags_of(setup.rev, setup.s1)[0]
+    body = json.dumps({"items": [{"app": f["app"], "answers": {f["pictures"][0]["id"]: "dismissed"}, "note": "", "stamp": f["stamp"]}]}).encode()
+    status, text = held_back(app, setup.rev, "POST", f"/students/{setup.s1}/answers", body, "application/json", lambda: setup.rev.post("/logout"))
+    assert status == 401 and "flags" not in text and not rows(pool, "SELECT 1 FROM answers")
+
+
+def test_requests_that_read_the_body_themselves_check_again(app, setup, pool, data):
+    off = lambda p: lambda: setup.admin.post(f"/accounts/{p.uid}/disable")  # noqa: E731
+    before = rows(pool, "SELECT choices FROM exams")
+    assert held_back(app, setup.prof, "POST", f"{setup.exam}/allowed", b"ai=allowed&chat=allowed&email=allowed&docs=allowed&word=allowed&own=x", "application/x-www-form-urlencoded", off(setup.prof))[0] == 401
+    assert rows(pool, "SELECT choices FROM exams") == before
+    exam = setup.outsider.post("/exams", data={"name": "Networks 2"}).headers["location"].removesuffix("/setup")
+    vid = setup.outsider.post(f"{exam}/upload", json={"videos": [{"path": "Exam/Ann One/a.mp4", "bytes": 10}]}).json()[0]["id"]
+    assert held_back(app, setup.outsider, "PUT", f"/videos/{vid}/part?at=0", b"b" * 10, "application/octet-stream", off(setup.outsider))[0] == 401
+    assert not [p for p in (data / exam[1:]).rglob("*") if p.is_file() and p.stat().st_size]
 
 
 def test_the_old_password_cannot_be_guessed_in_a_stolen_session(person):

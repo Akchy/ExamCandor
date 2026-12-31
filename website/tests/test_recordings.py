@@ -27,7 +27,7 @@ def allow(*professors, folder="December"):
     """What an admin does on the Recordings page"""
     with professors[0].pool.connection() as c:
         for p in professors:
-            c.execute("INSERT INTO folder_professors VALUES (%s, %s)", [folder, p.uid])
+            c.execute("INSERT INTO folder_professors VALUES (%s, %s, %s)", [folder, p.uid, recordings.mark(professors[0].recordings / folder)])
 
 
 def add(prof, data, *others, **kw):

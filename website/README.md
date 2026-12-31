@@ -54,6 +54,10 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
 - **People** (the admin's page): full name, email, username, role and department. A new person gets a one-time code by email
   (8 characters, 3 days) and uses it at `/welcome` to choose a password: at least 12 characters, with a capital and a small letter, a number
   and a symbol, and without the username. If no email can be sent, the admin sees the code once.
+- **Wrong passwords** (`accounts.log_in`): after 5 wrong ones, each further try needs a wait of up to a minute. They count for a username and a network address
+  together, so a stranger elsewhere blocks nobody, and a new code from the admin works at once. All addresses together have a higher limit (`EVERY_TRIES`).
+- **Whoever loses access is out at once,** also with a request that is still arriving: the login is looked up again when the request is complete (`still_in` in
+  `app.py`; an address that reads the body itself must call it), and every change to an account checks that the admin is still active (`accounts._acting`).
 - **Removing people** needs the username typed, and a reason. *Left the institute:* the name stays with the work, in red with
   "(left)", and "Restore" undoes it. *Asked for their data to be deleted:* name, email, username and department are deleted for good, and
   the work stays under "Former reviewer 1". Another professor can take over the exams, and must if the data is deleted.
@@ -65,7 +69,8 @@ the data is in `../data/`, the recordings in `../recordings/`. It also needs `..
   deletes the folder by hand. A deleted exam keeps its folder on the server reserved until it is removed.
 - **The admin's log** (`logbook.py`, page Log): who did what and when, with search and filters. Every action written with `db.log` needs its
   words in `logbook.WORDS` (a test checks it). Its `detail` must hold no names of people or students, because entries cannot be deleted.
-  Students appear only as numbers; what was found, answered or decided is not shown. Actions of the same kind less than an hour apart are one line.
+  Students appear only as numbers; what was found, answered or decided is not shown. A recording watched with a shared link is logged without the
+  student, because only a violation can be watched there. One page reads at most 20,000 entries (`logbook.MOST`). Actions of the same kind less than an hour apart are one line.
   It begins with the last 7 days, says so, and "Search all dates" leaves that (`logbook.PERIODS`).
   The page gets 100 lines at a time: `log.js` loads the next ones when the end comes near, and without it there is a "Show older" button.
 - **Several professors for one exam** (`exam_professors`): all have the same rights. The results say who decided, and nobody overwrites
@@ -205,7 +210,9 @@ On the GPU server these programs are still in `web/.postgres`: move them here (`
 
 1. An admin copies the exam into the recordings folder, as one folder with one folder per student in it: `<exam>/<student>/*.mp4`.
    The admin's Recordings page shows that folder's address.
-2. On the same page the admin chooses one or more professors. Nobody else sees the folder.
+2. On the same page the admin chooses one or more professors. Nobody else sees the folder. The choice is for that folder itself, not for its name
+   (`recordings.mark`): if another one is copied under the same name, the admin chooses again. This needs a disk that keeps when a folder was made:
+   `stat -c %W <folder>` must not say 0. Check it once on a new server.
 3. One of them makes a new exam and presses "Use this folder". All the chosen professors then have this exam, with the same rights.
 
 **The videos stay where they are.** The website only reads them: `exams.source` is the folder, and `videos.original` the file in it. So a

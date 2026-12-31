@@ -53,11 +53,11 @@ def opened(c, exam_id: str) -> None:
         log(c, None, "shared results opened", exam_id)
 
 
-def watched(c, exam_id: str, s: dict) -> None:
-    """The player asks for a video in many parts, so it is logged at most once an hour for each student."""
-    if not c.execute("SELECT 1 FROM log WHERE subject = %s AND user_id IS NULL AND action = 'shared recording watched' AND at > now() - interval '1 hour'",
-                     [s["id"]]).fetchone():
-        log(c, None, "shared recording watched", exam_id, s["id"], student=s["number"])
+def watched(c, exam_id: str) -> None:
+    """The player asks for a video in many parts, so it is logged at most once an hour for each exam. Not whose it is: only a violation can be watched."""
+    if not c.execute("SELECT 1 FROM log WHERE exam_id = %s AND user_id IS NULL AND action = 'shared recording watched' AND at > now() - interval '1 hour'",
+                     [exam_id]).fetchone():
+        log(c, None, "shared recording watched", exam_id)
 
 
 def _guilty(c, exam_id: str) -> list[dict]:

@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from examcandor import db, recordings
+from examcandor import db, deleted, recordings
 from examcandor.worker import Worker
 from test_access import new_exam
 from test_recordings import add, allow, at_once, copy_in, everything_in, rows  # noqa: F401
@@ -69,6 +69,53 @@ def test_only_admins_choose_and_only_real_professors_are_chosen(two, data):
     two.admin.get("/recordings")
     copy_in(data, "June")
     assert "June" not in two.c.get("/exams/new").text  # another folder with the same name is not theirs
+
+
+def swap(data, name="June"):
+    """The admin takes a folder away and copies another exam under the same name. No page is opened in between."""
+    (data / "recordings" / name).rename(data / "elsewhere")
+    copy_in(data, name, students=("Noa New", "Omar New"))
+
+
+def test_another_folder_with_the_same_name_is_nobodys(two, data, pool):
+    copy_in(data, "June")
+    choose(two.admin, "June", two.b, two.c)
+    assert "June" in two.c.get("/exams/new").text
+    swap(data)
+    assert "June" not in two.c.get("/exams/new").text
+    assert two.c.post("/exams", data={"folder": "June"}).status_code == 400 and not rows(pool, "SELECT 1 FROM students WHERE name = 'Noa New'")
+    assert "checked" not in two.admin.get("/recordings/professors?folder=June").text.split("<dialog")[1]  # nobody is chosen without being seen
+    assert "nobody sees it" in two.admin.get("/recordings").text
+    choose(two.admin, "June", two.c)
+    where = two.c.post("/exams", data={"folder": "June"}).headers["location"].removesuffix("/setup")
+    assert "Noa New" in two.c.get(f"{where}/students", headers=PAGE).text and two.b.get(where).status_code == 404
+
+
+def test_after_a_removal_only_the_same_folder_is_free_again(two, data, pool):
+    files = recordings.Files(data)
+    for other in (False, True):
+        copy_in(data, "June")
+        choose(two.admin, "June", two.c)
+        where = two.c.post("/exams", data={"folder": "June"}).headers["location"].removesuffix("/setup")
+        two.c.post(f"{where}/delete", data={"name": "June"})
+        two.admin.post(f"/deleted/{where.split('/')[-1]}/remove", data={"name": "June"})
+        with pool.connection() as c:
+            c.execute("UPDATE exams SET removing_at = now() - interval '1 hour' WHERE id = %s", [where.split("/")[-1]])
+        if other:
+            swap(data)
+        assert deleted.finish(pool, files, where.split("/")[-1])
+        assert ("June" in two.c.get("/exams/new").text) is not other
+        if not other:
+            (data / "recordings/June").rename(data / "first")
+
+
+def test_choices_stay_while_the_disk_is_not_there(two, data, pool):
+    copy_in(data, "June")
+    choose(two.admin, "June", two.c)
+    (data / "recordings").rename(data / "away")
+    assert "June" not in two.c.get("/exams/new").text and two.admin.get("/recordings").status_code == 200
+    (data / "away").rename(data / "recordings")
+    assert "June" in two.c.get("/exams/new").text
 
 
 def test_all_professors_of_an_exam_can_do_the_same(two, pool):

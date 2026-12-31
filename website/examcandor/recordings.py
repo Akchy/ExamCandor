@@ -8,6 +8,7 @@ which file each video is. Videos that a professor uploads instead are kept in th
 import os
 import re
 import shutil
+import subprocess
 import time
 from pathlib import Path
 
@@ -121,18 +122,40 @@ def _scan(folder: Path) -> dict | None:
     return {**f, "ok": bool(f["videos"]) and not (f["copying"] or f["locked"] or f["odd"])}
 
 
+def _there(files: Files) -> list[Path]:
+    return sorted((d for d in files.recordings.iterdir() if d.is_dir() and not d.is_symlink() and not d.name.startswith(".")), key=lambda d: natural(d.name))
+
+
 def folders(files: Files) -> list[Path]:
     try:
-        return sorted((d for d in files.recordings.iterdir() if d.is_dir() and not d.is_symlink() and not d.name.startswith(".")), key=lambda d: natural(d.name))
+        return _there(files)
     except OSError:
         return []
 
 
+def mark(folder: Path) -> str | None:
+    """Which folder this is, whatever its name: its number on the disk and when it was made. The number alone is soon used again. Python does not
+    give the time."""
+    done = subprocess.run(["stat", "-c", "%i %W", "--", str(folder)], capture_output=True, text=True)
+    return done.stdout.strip() or None
+
+
+def forget(c, files: Files) -> None:
+    """Somebody chosen for a folder that is gone must not get the next folder with the same name."""
+    try:
+        there = {d.name: d for d in _there(files)}
+    except OSError:
+        return  # the disk is not there now, which says nothing about the folders
+    for r in c.execute("SELECT DISTINCT folder, mark FROM folder_professors").fetchall():
+        if not r["mark"] or r["folder"] not in there or mark(there[r["folder"]]) != r["mark"]:
+            c.execute("DELETE FROM folder_professors WHERE folder = %s AND mark IS NOT DISTINCT FROM %s", [r["folder"], r["mark"]])
+
+
 def waiting(c, files: Files, user: dict) -> list[dict]:
     """The folders that this professor may use for a new exam"""
-    its = {r["folder"] for r in c.execute("SELECT folder FROM folder_professors p WHERE user_id = %s AND NOT EXISTS "
+    its = {r["folder"]: r["mark"] for r in c.execute("SELECT folder, mark FROM folder_professors p WHERE user_id = %s AND NOT EXISTS "
                                           "(SELECT 1 FROM exams WHERE source = p.folder)", [user["id"]])}
-    return [f for d in folders(files) if d.name in its and (f := _scan(d))]
+    return [f for d in folders(files) if its.get(d.name) and mark(d) == its[d.name] and (f := _scan(d))]
 
 
 def used(c) -> list[dict]:
@@ -146,8 +169,7 @@ def everything(c, files: Files) -> list[dict]:
     """All folders, for the admins: what waiting gives, with professors, and exam if one uses it. gone: an exam uses it, but it is missing.
     Names of students are left out."""
     there = folders(files)
-    # Somebody chosen for a folder that is gone must not get the next folder with the same name.
-    c.execute("DELETE FROM folder_professors WHERE folder <> ALL(%s)", [[_readable(d.name) for d in there]])
+    forget(c, files)
     its = {e["name"]: e for e in used(c)}
     free = [{**f, "students": len(f["students"]), "empty": len(f["empty"]), "professors": professors(c, f["name"])}
             for d in there if d.name not in its and (f := _scan(d))]
@@ -183,7 +205,9 @@ def choose_professors(c, files: Files, admin: dict, folder: str, chosen: list[st
         raise Problem("That folder is no longer there.")
     if exam:
         return _set_professors(c, admin, exam["id"], "", chosen)
+    forget(c, files)
     _set_professors(c, admin, None, folder, chosen)
+    c.execute("UPDATE folder_professors SET mark = %s WHERE folder = %s", [mark(files.recordings / folder), folder])
 
 
 def choose_for_exam(c, admin: dict, exam_id: str, chosen: list[str]) -> bool | None:
@@ -217,6 +241,7 @@ def take(c, files: Files, user: dict, exam_id: str, name: str) -> None:
     if c.execute("SELECT files FROM exams WHERE id = %s FOR UPDATE", [exam_id]).fetchone()["files"] != "none":
         raise Problem("This exam already has recordings.")
     c.execute("SELECT pg_advisory_xact_lock(3)")  # after the exam, in the same order as upload.begin
+    forget(c, files)
     folder = next((f for f in waiting(c, files, user) if f["name"] == name), None)
     if not folder:
         raise Problem("That folder is no longer there, or another exam uses it. Refresh the list and choose again.")
@@ -231,8 +256,8 @@ def take(c, files: Files, user: dict, exam_id: str, name: str) -> None:
         raise Problem("The disk is almost full. Ask the admin to make space.")
     register(c, user, exam_id, folder["students"])
     c.execute("INSERT INTO exam_professors SELECT %s, user_id FROM folder_professors WHERE folder = %s ON CONFLICT DO NOTHING", [exam_id, name])
+    c.execute("UPDATE exams SET files = 'ready', source = %s, source_mark = (SELECT max(mark) FROM folder_professors WHERE folder = %s) WHERE id = %s", [name, name, exam_id])
     c.execute("DELETE FROM folder_professors WHERE folder = %s", [name])
-    c.execute("UPDATE exams SET files = 'ready', source = %s WHERE id = %s", [name, exam_id])
     log(c, user["id"], "recordings added", exam_id, folder=name, students=len(folder["students"]), videos=folder["videos"])
 
 

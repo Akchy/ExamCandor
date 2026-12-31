@@ -2,6 +2,7 @@
 
 import ast
 import re
+import tracemalloc
 from datetime import datetime, timedelta, timezone
 
 from examcandor import db, logbook, recordings
@@ -63,6 +64,42 @@ def test_the_same_thing_again_and_again_is_one_line(setup, pool):
     with pool.connection() as c:  # two hours later is another time
         db.log(c, setup.prof.uid, "flag answered: 1 dismissed", setup.exam.split("/")[-1], f"{setup.s2} email", at=datetime.now().astimezone() + timedelta(hours=2), student=2)
     assert [e[1] for e in said(setup.admin, who=setup.prof.uid, to="") if e[1].startswith("Answered")][0] == "Answered 1 flag of student 2"
+
+
+def test_answers_that_ask_for_nothing_fill_no_log(setup, pool):
+    f = flags_of(setup.rev, setup.s1)[0]
+    item = {"app": f["app"], "answers": {}, "note": f["note"], "stamp": f["stamp"]}
+    send = lambda *items: setup.rev.post(f"/students/{setup.s1}/answers", json={"items": items})  # noqa: E731
+    lines = lambda: len(rows(pool, "SELECT 1 FROM log WHERE action LIKE 'flag answered%%'"))  # noqa: E731
+    assert send(*[item] * 40).status_code == 400 and send(item).status_code == 200 and not lines()
+    twice = {**item, "answers": {f["pictures"][0]["id"]: "confirmed"}}
+    assert send(twice, twice).status_code == 400 and not rows(pool, "SELECT 1 FROM answers")
+    assert send({**item, "note": "x"}).json()["changed"] == 0 and lines() == 1
+
+
+def test_a_page_keeps_no_entries_and_reads_only_so_many(setup, pool, monkeypatch):
+    def more(n):
+        with pool.connection() as c:
+            for _ in range(n):
+                db.log(c, setup.rev.uid, "flag answered: only a note", setup.exam.split("/")[-1], f"{setup.s1} email", student=1)
+
+    def page(before=""):
+        with pool.connection() as c:
+            tracemalloc.start()
+            got = logbook.read(c, logbook.asked({"who": setup.rev.uid, "kind": "review", "before": before}))
+            size = tracemalloc.get_traced_memory()[0]
+            tracemalloc.stop()
+        return got, size
+    more(100)
+    small = page()[1]
+    more(1900)
+    got, size = page()
+    assert [e["text"] for e in got["entries"]] == ["Answered 1 flag of student 1"] and size < small + 50_000
+    monkeypatch.setattr(logbook, "MOST", 1000)
+    pages = [page()[0]]
+    while pages[-1]["next"]:
+        pages.append(page(pages[-1]["next"])[0])
+    assert 2 <= len(pages) <= 3 and all(len(p["entries"]) <= 1 for p in pages)
 
 
 def test_filters_and_search_work_together(setup, pool):

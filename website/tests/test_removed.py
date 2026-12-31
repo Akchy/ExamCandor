@@ -80,6 +80,26 @@ def test_an_admin_removed_meanwhile_removes_nobody(setup, person, pool):
         accounts.remove(c, setup.rev.uid, second.uid, "rev")
 
 
+def test_an_admin_who_is_out_changes_no_account(setup, person, pool):
+    second = person("boss2", "admin")
+    remove(setup.admin, second, "boss2")
+    new = {"full_name": "A B", "email": "a@example.edu", "username": "new.name", "department": ""}
+    before = rows(pool, "SELECT * FROM users ORDER BY id")
+    for do in (lambda c: accounts.create_user(c, "third", "admin", by=second.uid), lambda c: accounts.restore(c, second.uid, second.uid),
+               lambda c: accounts.reset_password(c, setup.rev.uid, second.uid), lambda c: accounts.set_active(c, setup.admin.uid, False, second.uid),
+               lambda c: accounts.change_details(c, setup.rev.uid, second.uid, new)):
+        with pytest.raises(accounts.Problem, match="not active any more"), pool.connection() as c:
+            do(c)
+    assert rows(pool, "SELECT * FROM users ORDER BY id") == before
+
+
+def test_two_admins_cannot_disable_each_other(setup, person, pool):
+    second = person("boss2", "admin")
+    with ThreadPoolExecutor() as at_once:
+        list(at_once.map(lambda x: x[0].post(f"/accounts/{x[1].uid}/disable"), ((setup.admin, second), (second, setup.admin))))
+    assert len(rows(pool, "SELECT 1 FROM users WHERE role = 'admin' AND active")) == 1
+
+
 def test_a_reviewers_work_stays_and_the_name_is_red(setup, pool):
     first, second = flags_of(setup.rev, setup.s1)
     answer(setup.rev, setup.s1, first, "confirmed")

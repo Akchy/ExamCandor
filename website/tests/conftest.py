@@ -43,7 +43,7 @@ def visitor(app):
 
 
 @pytest.fixture
-def person(pool, visitor):
+def person(pool, visitor, data):
     """Make an account, replace its first password and log in."""
     def make(username, role):
         with pool.connection() as c:
@@ -52,7 +52,7 @@ def person(pool, visitor):
         assert client.post("/login", data={"username": username, "password": first}).status_code == 303
         assert client.post("/password", data={"old": first, "new": GOOD, "again": GOOD}).headers["location"] == "/"
         with pool.connection() as c:
-            client.pool = pool
+            client.pool, client.recordings = pool, data / "recordings"
             client.uid = c.execute("SELECT id FROM users WHERE username = %s", [username]).fetchone()["id"]
         return client
     return make

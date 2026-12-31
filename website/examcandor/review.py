@@ -220,6 +220,8 @@ def save(c, user: dict, s: dict, items: list[dict]) -> int:
 
     items: [{app, stamp, note, answers: {picture id: answer, or "" for none}, notes: {picture id: note about only that one}}].
     stamp: from when the flag was shown."""
+    if len({i["app"] for i in items}) < len(items):
+        raise Problem("Each flag can be answered only once at a time.")
     now, changed = _now(c, s), 0
     for i in items:
         note, single = i["note"].strip(), {pid: x.strip() for pid, x in i["notes"].items()}
@@ -230,6 +232,8 @@ def save(c, user: dict, s: dict, items: list[dict]) -> int:
         if not f or f["stamp"] != i["stamp"] or not {*i["answers"], *single} <= set(pictures):
             changed += 1
             continue
+        if not i["answers"] and not single and note == f["note"]:
+            continue  # it asks for nothing, so there is nothing to log
         for pid, answer in i["answers"].items():
             for m in pictures[pid]["moments"]:
                 c.execute("DELETE FROM answers WHERE video_id = %s AND t = %s", [m["video_id"], m["t"]])
